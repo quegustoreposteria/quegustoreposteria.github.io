@@ -33,6 +33,8 @@ La hoja `Detalle_Pedidos` usa las columnas A:F para ID del detalle, ID del pedid
 
 El archivo de referencia también contiene `Capacidad_Logística`, actualmente sin reglas ni valores configurados. No la uso para rechazar pedidos; si más adelante defines un límite por fecha o franja, se puede integrar sin cambiar el catálogo ni el formulario.
 
+El calendario del formulario permite seleccionar fechas futuras de miércoles y viernes. Esta regla también se valida en el servidor; por ahora no se limitan cupos por fecha.
+
 El servidor vuelve a validar los productos activos y calcula el total desde los precios de Sheets. No toma el total enviado por el navegador como valor definitivo. Los pedidos se guardan bajo un bloqueo para reducir colisiones cuando llegan solicitudes simultáneas.
 
 Google Sheets y Apps Script son adecuados para comenzar y mantener una operación pequeña. Si el volumen o la concurrencia crecen, las capas de repositorio permiten migrar el almacenamiento sin rehacer la interfaz ni las reglas principales del pedido; Apps Script y Sheets siguen sujetos a sus cuotas y límites.

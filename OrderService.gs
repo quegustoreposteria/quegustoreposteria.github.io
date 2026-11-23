@@ -63,6 +63,10 @@ function OrderService_prepare_(payload) {
   }
   const today = Utilities.formatDate(new Date(), APP_CONFIG.timeZone, 'yyyy-MM-dd');
   if (fechaEntrega < today) throw new Error('La fecha de entrega no puede estar en el pasado.');
+  const weekday = Number(Utilities.formatDate(date, APP_CONFIG.timeZone, 'u'));
+  if (![3, 5].includes(weekday)) {
+    throw new Error('Elige una fecha de entrega de miércoles o viernes.');
+  }
   if (!['Mañana', 'Tarde'].includes(franja)) {
     throw new Error('Elige una franja horaria válida.');
   }

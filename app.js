@@ -31,6 +31,8 @@ let landingPhoto = null;
 const unavailableLandingPhotos = new Set();
 let filter = 'todo';
 let lastOrder = null;
+let calendarMonth = '';
+let calendarExpanded = false;
 let formDraft = {
   name: '',
   contact: '',
@@ -175,6 +177,26 @@ function syncDeliveryFields() {
   addressRequired.hidden = !isHomeDelivery;
 }
 
+function changeCalendarMonth(form, offset, control) {
+  formDraft = Object.fromEntries(new FormData(form));
+  calendarExpanded = true;
+  const [year, month] = calendarMonth.split('-').map(Number);
+  const nextMonth = new Date(Date.UTC(year, month - 1 + offset, 1));
+  calendarMonth = `${nextMonth.getUTCFullYear()}-${String(nextMonth.getUTCMonth() + 1).padStart(2, '0')}`;
+  render({ scroll: false }).then(() => {
+    $app.querySelector(`[data-calendar-${control}]`)?.focus();
+  });
+}
+
+function selectDeliveryDate(form, date) {
+  formDraft = { ...Object.fromEntries(new FormData(form)), delivery_date: date };
+  calendarMonth = date.slice(0, 7);
+  calendarExpanded = false;
+  render({ scroll: false }).then(() => {
+    $app.querySelector('#date-accordion summary')?.focus();
+  });
+}
+
 function viewCart() {
   const items = cartStore.entries()
     .map(([id, quantity]) => ({
@@ -189,9 +211,12 @@ function viewCart() {
   }
 
   const total = cartStore.total(products);
+  if (!calendarMonth) calendarMonth = (formDraft.delivery_date || hoy()).slice(0, 7);
   $app.innerHTML = checkoutView({
     items,
     draft: { ...formDraft, minDate: hoy() },
+    calendarMonth,
+    calendarExpanded,
     count: cartStore.count(),
     total
   });
@@ -206,11 +231,32 @@ function viewCart() {
     formDraft = Object.fromEntries(new FormData(form));
     syncDeliveryFields();
   });
+  const calendar = document.getElementById('delivery-calendar');
+  document.getElementById('date-accordion').addEventListener('toggle', (event) => {
+    calendarExpanded = event.currentTarget.open;
+  });
+  calendar.querySelector('[data-calendar-prev]').addEventListener('click', () => {
+    changeCalendarMonth(form, -1, 'prev');
+  });
+  calendar.querySelector('[data-calendar-next]').addEventListener('click', () => {
+    changeCalendarMonth(form, 1, 'next');
+  });
+  calendar.querySelectorAll('[data-calendar-date]:not(:disabled)').forEach((button) => {
+    button.addEventListener('click', () => selectDeliveryDate(form, button.dataset.calendarDate));
+  });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     submitOrder(form, items, total);
   });
+}
+
+function isDeliveryDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day] = match.map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekday === 3 || weekday === 5;
 }
 
 async function submitOrder(form, items, total) {
@@ -219,21 +265,29 @@ async function submitOrder(form, items, total) {
   const invalid = {
     name: formDraft.name.trim().length < 2,
     contact: formDraft.contact.trim().length < 5,
-    date: !formDraft.delivery_date || formDraft.delivery_date < hoy(),
+    date: !formDraft.delivery_date || formDraft.delivery_date < hoy() || !isDeliveryDate(formDraft.delivery_date),
     address: isHomeDelivery && formDraft.direccion.trim().length < 5
   };
 
-  for (const [field, isInvalid] of Object.entries(invalid)) {
-    const group = document.getElementById(`g-${field}`);
-    if (group) {
-      group.dataset.invalid = String(isInvalid);
-      const input = group.querySelector('input');
-      if (input) input.setAttribute('aria-invalid', String(isInvalid));
-    }
-  }
   if (Object.values(invalid).some(Boolean)) {
     const firstInvalid = Object.keys(invalid).find((field) => invalid[field]);
-    document.querySelector(`#g-${firstInvalid} input`).focus();
+    if (firstInvalid === 'date' && !calendarExpanded) {
+      calendarExpanded = true;
+      await render({ scroll: false });
+    }
+    for (const [field, isInvalid] of Object.entries(invalid)) {
+      const group = document.getElementById(`g-${field}`);
+      if (group) {
+        group.dataset.invalid = String(isInvalid);
+        const input = field === 'date' ? group.querySelector('.qg-date-calendar') : group.querySelector('input');
+        if (input) input.setAttribute('aria-invalid', String(isInvalid));
+      }
+    }
+    const control = firstInvalid === 'date'
+      ? document.querySelector('#delivery-calendar [data-calendar-date]:not(:disabled)') ||
+        document.querySelector('#delivery-calendar [data-calendar-next]')
+      : document.querySelector(`#g-${firstInvalid} input`);
+    control?.focus();
     return;
   }
 
@@ -283,6 +337,8 @@ async function submitOrder(form, items, total) {
         direccion: '',
         notes: ''
       };
+      calendarMonth = hoy().slice(0, 7);
+      calendarExpanded = false;
       location.hash = '#/gracias';
       return;
     }

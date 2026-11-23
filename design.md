@@ -77,6 +77,8 @@ Los colores originales del logo (morado aproximado `#623060` y azul aproximado `
 ### Solicitud de pedido
 
 - Solicitar nombre, WhatsApp, fecha, franja horaria, método de entrega y notas opcionales.
+- En el calendario, habilitar únicamente fechas futuras de miércoles y viernes; volver a validar el día en el servidor.
+- Mantener el calendario dentro de un acordeón cerrado por defecto; al elegir una fecha, cerrarlo y mostrar la selección.
 - Pedir dirección solo cuando se elige domicilio; ocultarla y no enviarla cuando se elige recoger en Envigado.
 - Explicar que el envío se confirma por WhatsApp y que la solicitud no procesa pagos.
 - Al confirmar, dar un estado claro. Si el pedido ya quedó registrado pero falla una automatización interna, indicar que no debe reenviarlo.
@@ -87,6 +89,7 @@ Los colores originales del logo (morado aproximado `#623060` y azul aproximado `
 - Diseñar primero para pantallas estrechas; ampliar las tarjetas en dos o más columnas cuando haya espacio.
 - Usar áreas táctiles de al menos **48 × 48 px** en acciones principales, controles de cantidad y navegación.
 - Mantener contraste legible: no usar menta como texto sobre crema, ni depender solo del color para indicar selección, error o éxito.
+- En el calendario, distinguir fechas habilitadas y deshabilitadas con contraste, bordes y estilo de texto, además del color.
 - Todos los controles deben tener etiquetas o nombres accesibles; los controles de cantidad deben anunciar producto y acción.
 - Mostrar foco de teclado claramente. El anillo de foco recomendado es de 3 px en cobalto.
 - Asociar errores con el campo correspondiente y mover el foco al primer campo inválido.
