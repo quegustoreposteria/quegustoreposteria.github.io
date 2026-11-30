@@ -9,7 +9,7 @@ const product = {
   precio: 12000
 };
 
-test('checkout calendar enables future Wednesdays and Fridays only', () => {
+test('checkout calendar uses configured weekly availability and blocked dates', () => {
   const html = checkoutView({
     items: [{ product, quantity: 2 }],
     draft: {
@@ -22,6 +22,16 @@ test('checkout calendar enables future Wednesdays and Fridays only', () => {
       notes: '',
       minDate: '2026-03-15'
     },
+    availability: {
+      zonaHoraria: 'America/Bogota',
+      disponibilidadPorDia: {
+        miercoles: [{ franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' }],
+        viernes: [{ franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }]
+      },
+      fechasBloqueadas: ['2026-03-18'],
+      capacidadPorFecha: 4,
+      cuposUsadosPorFecha: { '2026-03-20': 4, '2026-03-27': 1 }
+    },
     calendarMonth: '2026-03',
     count: 2,
     total: 24000
@@ -31,11 +41,12 @@ test('checkout calendar enables future Wednesdays and Fridays only', () => {
   assert.match(html, /id="delivery-calendar"/);
   assert.match(html, /Selecciona la fecha/);
   assert.match(html, /<details class="qg-date-accordion" id="date-accordion"\s*>/);
-  assert.doesNotMatch(calendarDay('2026-03-18'), /disabled/);
-  assert.doesNotMatch(calendarDay('2026-03-20'), /disabled/);
+  assert.match(calendarDay('2026-03-18'), /disabled/);
+  assert.match(calendarDay('2026-03-20'), /disabled/);
+  assert.doesNotMatch(calendarDay('2026-03-27'), /disabled/);
   assert.match(calendarDay('2026-03-19'), /disabled/);
   assert.match(calendarDay('2026-03-17'), /disabled/);
-  assert.match(html, /Solo están habilitados los miércoles y viernes/);
+  assert.match(html, /Solo puedes elegir fechas futuras disponibles/);
   assert.match(html, /@somosquegusto/);
   assert.match(html, /Cookie de prueba/);
 });

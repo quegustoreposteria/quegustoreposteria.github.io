@@ -61,14 +61,11 @@ function OrderService_prepare_(payload) {
   if (Utilities.formatDate(date, APP_CONFIG.timeZone, 'yyyy-MM-dd') !== fechaEntrega) {
     throw new Error('Elige una fecha de entrega válida.');
   }
-  const today = Utilities.formatDate(new Date(), APP_CONFIG.timeZone, 'yyyy-MM-dd');
-  if (fechaEntrega < today) throw new Error('La fecha de entrega no puede estar en el pasado.');
-  const weekday = Number(Utilities.formatDate(date, APP_CONFIG.timeZone, 'u'));
-  if (![3, 5].includes(weekday)) {
-    throw new Error('Elige una fecha de entrega de miércoles o viernes.');
-  }
-  if (!['Mañana', 'Tarde'].includes(franja)) {
-    throw new Error('Elige una franja horaria válida.');
+  let deliverySlot;
+  try {
+    deliverySlot = AvailabilityService_validate_(fechaEntrega, franja);
+  } catch (error) {
+    throw error;
   }
   if (!['Domicilio', 'Recoger en Envigado'].includes(metodoEntrega)) {
     throw new Error('Elige un método de entrega válido.');
@@ -126,6 +123,8 @@ function OrderService_prepare_(payload) {
     whatsapp: whatsapp,
     fechaEntrega: fechaEntrega,
     franja: franja,
+    horaInicio: deliverySlot.horaInicio,
+    horaFin: deliverySlot.horaFin,
     metodoEntrega: metodoEntrega,
     direccion: metodoEntrega === 'Domicilio' ? direccion : '',
     observaciones: observaciones,

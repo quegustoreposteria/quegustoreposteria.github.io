@@ -26,7 +26,7 @@ function nextDateForWeekday(targetWeekday) {
   throw new Error('No se encontró una fecha de prueba.');
 }
 
-test('order service accepts Wednesday and Friday, but rejects other weekdays', () => {
+test('order service accepts only configured dates and slots', () => {
   const service = vm.createContext({
     APP_CONFIG: { timeZone },
     Utilities: {
@@ -36,17 +36,28 @@ test('order service accepts Wednesday and Friday, but rejects other weekdays', (
         return `${parts.year}-${parts.month}-${parts.day}`;
       }
     },
+    AvailabilityService_validate_(fechaEntrega, franja) {
+      const slots = {
+        miercoles: [{ franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' }],
+        viernes: [{ franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }]
+      };
+      const weekday = new Date(fechaEntrega + 'T12:00:00Z').getUTCDay();
+      const dayNames = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+      const slot = (slots[dayNames[weekday]] || []).find((item) => item.franja === franja);
+      if (!slot) throw new Error('La franja seleccionada ya no está disponible para esa fecha.');
+      return slot;
+    },
     CatalogRepository_findActiveByIds_: () => [
       { id: 'cookie-1', nombre: 'Cookie de prueba', precio: 12000 }
     ]
   });
   vm.runInContext(readFileSync(new URL('../OrderService.gs', import.meta.url), 'utf8'), service);
 
-  const payloadFor = (fechaEntrega) => ({
+  const payloadFor = (fechaEntrega, franja = 'Mañana') => ({
     nombreCliente: 'Ana',
     whatsapp: '3001234567',
     fechaEntrega,
-    franja: 'Mañana',
+    franja,
     metodoEntrega: 'Recoger en Envigado',
     direccion: '',
     observaciones: '',
@@ -57,9 +68,9 @@ test('order service accepts Wednesday and Friday, but rejects other weekdays', (
   const friday = nextDateForWeekday(5);
   const thursday = nextDateForWeekday(4);
   assert.equal(service.OrderService_prepare_(payloadFor(wednesday)).fechaEntrega, wednesday);
-  assert.equal(service.OrderService_prepare_(payloadFor(friday)).fechaEntrega, friday);
+  assert.equal(service.OrderService_prepare_(payloadFor(friday, 'Tarde')).fechaEntrega, friday);
   assert.throws(
     () => service.OrderService_prepare_(payloadFor(thursday)),
-    /miércoles o viernes/
+    /ya no está disponible/
   );
 });

@@ -77,7 +77,8 @@ Los colores originales del logo (morado aproximado `#623060` y azul aproximado `
 ### Solicitud de pedido
 
 - Solicitar nombre, WhatsApp, fecha, franja horaria, método de entrega y notas opcionales.
-- En el calendario, habilitar únicamente fechas futuras de miércoles y viernes; volver a validar el día en el servidor.
+- En el calendario, obtener desde el servidor la disponibilidad semanal y las fechas bloqueadas; habilitar únicamente fechas futuras disponibles y volver a validar la elección en el servidor.
+- Mostrar solo las franjas y horarios configurados para la fecha elegida. El botón de envío debe evitar dependencias de horarios fijos en la interfaz.
 - Mantener el calendario dentro de un acordeón cerrado por defecto; al elegir una fecha, cerrarlo y mostrar la selección.
 - Pedir dirección solo cuando se elige domicilio; ocultarla y no enviarla cuando se elige recoger en Envigado.
 - Explicar que el envío se confirma por WhatsApp y que la solicitud no procesa pagos.

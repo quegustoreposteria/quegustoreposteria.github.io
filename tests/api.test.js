@@ -13,7 +13,7 @@ test('loads products from the published API response shape', async () => {
   });
 
   assert.deepEqual(await api.getCatalog(), [{ id: 'a' }]);
-  assert.equal(calls[0][0], 'https://example.test/exec');
+  assert.equal(calls[0][0], 'https://example.test/exec?accion=catalogo');
   assert.equal(calls[0][1].method, 'GET');
 });
 

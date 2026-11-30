@@ -7,6 +7,7 @@ const APP_CONFIG = Object.freeze({
   sheets: Object.freeze({
     products: 'Productos',
     orders: 'Pedidos',
-    orderDetails: 'Detalle_Pedidos'
+    orderDetails: 'Detalle_Pedidos',
+    deliveryConfig: 'Configuracion_Entregas'
   })
 });

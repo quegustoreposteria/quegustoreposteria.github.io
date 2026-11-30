@@ -217,6 +217,7 @@ button:disabled { cursor: not-allowed; }
 .qg-date-calendar__day:not(:disabled):hover { border-width: 2px; }
 .qg-date-calendar__day:disabled { border-color: #C9BEAD; background: var(--disabled-bg); color: #514B45; cursor: not-allowed; font-weight: 400; text-decoration: line-through; text-decoration-color: #847A6C; }
 .qg-date-calendar__day.is-selected { border-color: var(--action); background: var(--action); color: var(--on-action); font-weight: 700; }
+.qg-date-calendar__legend { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; color: var(--ink-soft); }
 .qg-field[data-invalid="true"] .qg-date-calendar { border-color: var(--error); }
 .qg-date-accordion { width: 100%; max-width: 420px; }
 .qg-date-accordion__summary { display: flex; min-height: var(--control-height); align-items: center; justify-content: space-between; gap: 12px; border: var(--border-control) solid rgb(74 30 81 / 24%); border-radius: var(--radius-md); padding: 0 16px; background: var(--surface); color: var(--ink); cursor: pointer; list-style: none; }
