@@ -31,7 +31,13 @@ La hoja `Pedidos` conserva sus primeras diez columnas en este orden: ID del pedi
 
 La hoja `Detalle_Pedidos` usa las columnas A:F para ID del detalle, ID del pedido, ID del producto, nombre, cantidad y subtotal.
 
-El archivo de referencia también contiene `Capacidad_Logística`, actualmente sin reglas ni valores configurados. No la uso para rechazar pedidos; si más adelante defines un límite por fecha o franja, se puede integrar sin cambiar el catálogo ni el formulario.
+La hoja `Configuracion_Entregas` tiene dos tablas independientes. En A:E, cada fila configura día, franja, hora de inicio, hora de fin y estado (`SI`/`NO`). Los valores deben usar días en español, franjas `Mañana` o `Tarde` y horas `HH:mm`. En G:H se registran fechas bloqueadas con formato estricto `DD/MM/YYYY` y un motivo opcional. Las filas duplicadas, fechas inválidas, horarios inválidos o configuraciones malformadas impiden consultar la disponibilidad y guardar pedidos; no se aplica una regla fija de respaldo.
+
+Los valores iniciales propuestos son viernes por la tarde (`14:00`–`17:00`) y sábado por la mañana (`09:00`–`12:00`). La administradora puede confirmarlos o cambiarlos directamente en la hoja antes de publicar.
+
+Solo se habilitan viernes y sábado como fechas de entrega. La cantidad de cupos reservables por fecha se configura en `Configuracion_Entregas!J2`. Cada pedido guardado consume un cupo de su fecha; al completar la cantidad configurada, esa fecha deja de aparecer como seleccionable y el servidor rechaza nuevas reservas. Pedidos cancelados o anulados no consumen cupo.
+
+El calendario del formulario obtiene desde el servidor los días, franjas y fechas bloqueadas vigentes. Solo habilita fechas posteriores al día actual en `America/Bogota`; el selector muestra únicamente las franjas configuradas para la fecha elegida. El servidor vuelve a validar la disponibilidad antes de guardar y el evento de Calendar usa las horas configuradas al confirmar la solicitud.
 
 El servidor vuelve a validar los productos activos y calcula el total desde los precios de Sheets. No toma el total enviado por el navegador como valor definitivo. Los pedidos se guardan bajo un bloqueo para reducir colisiones cuando llegan solicitudes simultáneas.
 

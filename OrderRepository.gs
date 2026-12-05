@@ -3,6 +3,8 @@ function OrderRepository_save_(order) {
   lock.waitLock(30000);
 
   try {
+    AvailabilityService_validate_(order.fechaEntrega, order.franja);
+
     const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
     const ordersSheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
     const detailsSheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orderDetails);

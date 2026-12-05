@@ -45,17 +45,11 @@ function OrderAutomation_sendAdminEmail_(orderId, order) {
 
 function OrderAutomation_createCalendarEvent_(orderId, order) {
   const calendar = CalendarApp.getCalendarById(APP_CONFIG.adminEmail) || CalendarApp.getDefaultCalendar();
-  const baseDate = new Date(order.fechaEntrega + 'T12:00:00');
-  const start = new Date(baseDate);
-  const end = new Date(baseDate);
-
-  if (order.franja === 'Mañana') {
-    start.setHours(9, 0, 0);
-    end.setHours(12, 0, 0);
-  } else {
-    start.setHours(14, 0, 0);
-    end.setHours(17, 0, 0);
-  }
+  const dateParts = order.fechaEntrega.split('-').map(Number);
+  const startParts = String(order.horaInicio || '').split(':').map(Number);
+  const endParts = String(order.horaFin || '').split(':').map(Number);
+  const start = new Date(dateParts[0], dateParts[1] - 1, dateParts[2], startParts[0], startParts[1] || 0, 0);
+  const end = new Date(dateParts[0], dateParts[1] - 1, dateParts[2], endParts[0], endParts[1] || 0, 0);
 
   const location = order.metodoEntrega === 'Domicilio' ? order.direccion : 'Recoger en Envigado';
   const description =

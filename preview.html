@@ -120,6 +120,21 @@
           }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         await new Promise((resolve) => window.setTimeout(resolve, 100));
+        if (String(url).includes('accion=disponibilidad')) {
+          return new Response(JSON.stringify({
+            zonaHoraria: 'America/Bogota',
+            disponibilidadPorDia: {
+              viernes: [{ franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }],
+              sabado: [{ franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' }]
+            },
+            fechasBloqueadas: [],
+            capacidadPorFecha: 4,
+            cuposUsadosPorFecha: { '2026-12-04': 1, '2026-12-05': 4 }
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
         return new Response(JSON.stringify(sampleProducts), {
           status: 200,
           headers: { 'Content-Type': 'application/json' }

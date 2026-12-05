@@ -14,6 +14,62 @@ const icons = {
 export const svg = (name) => `<svg class="qg-icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
 const errMsg = (message, id) => `<p class="qg-field__error body-sm" id="${id}">${svg('alert')}${message}</p>`;
 
+function normalizeDayName(day) {
+  return ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][day];
+}
+
+function deliveryCalendar({ month, selectedDate, minDate, availability }) {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
+  const leadingDays = (firstDay + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const monthLabel = new Date(Date.UTC(year, monthNumber - 1, 15, 12))
+    .toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const cells = [];
+
+  for (let index = 0; index < leadingDays; index += 1) {
+    cells.push('<span class="qg-date-calendar__blank" aria-hidden="true"></span>');
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = `${year}-${String(monthNumber).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const weekday = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay();
+    const dayName = normalizeDayName(weekday);
+    const slots = availability && availability.disponibilidadPorDia
+      ? availability.disponibilidadPorDia[dayName] || []
+      : [];
+    const capacity = availability && Number.isFinite(Number(availability.capacidadPorFecha))
+      ? Number(availability.capacidadPorFecha)
+      : 0;
+    const used = availability && availability.cuposUsadosPorFecha
+      ? Number(availability.cuposUsadosPorFecha[date] || 0)
+      : 0;
+    const remaining = Math.max(0, capacity - used);
+    const enabled = date > minDate &&
+      slots.length > 0 &&
+      remaining > 0 &&
+      !(availability && availability.fechasBloqueadas || []).includes(date);
+    const selected = date === selectedDate;
+    const stateLabel = enabled ? `Disponible, ${remaining} cupo${remaining === 1 ? '' : 's'} restantes` : 'No disponible';
+    cells.push(`<button class="qg-date-calendar__day ${selected ? 'is-selected' : ''}" type="button" data-calendar-date="${date}" aria-label="${esc(fecha(date))}, ${stateLabel}" aria-pressed="${selected}" ${enabled ? '' : 'disabled'}>${day}</button>`);
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push('<span class="qg-date-calendar__blank" aria-hidden="true"></span>');
+  }
+
+  return `<div class="qg-date-calendar" id="delivery-calendar" role="group" aria-labelledby="calendar-month">
+    <div class="qg-date-calendar__toolbar">
+      <button class="qg-date-calendar__nav" type="button" data-calendar-prev aria-label="Mes anterior" ${month <= minDate.slice(0, 7) ? 'disabled' : ''}>‹</button>
+      <h3 class="qg-date-calendar__month" id="calendar-month" aria-live="polite">${esc(monthLabel)}</h3>
+      <button class="qg-date-calendar__nav" type="button" data-calendar-next aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="qg-date-calendar__weekdays" aria-hidden="true">
+      <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+    </div>
+    <div class="qg-date-calendar__days">${cells.join('')}</div>
+    <p class="qg-date-calendar__legend body-sm"><span aria-hidden="true">●</span> Disponible <span aria-hidden="true">—</span> No disponible</p>
+  </div>`;
+}
+
 export function header(count) {
   const actionBtn = `<a class="qg-cartbtn" href="#/pedido" aria-label="${count ? `Ver mi pedido, ${count} productos` : 'Ver mi pedido'}">
     ${svg('cart')}<span>Mi pedido</span>${count ? `<span class="qg-cartbtn__count caption">${count}</span>` : ''}
@@ -158,7 +214,7 @@ export function emptyCartView() {
   </main>`;
 }
 
-export function checkoutView({ items, draft, count, total }) {
+export function checkoutView({ items, draft, calendarMonth, calendarExpanded = false, count, total, availability = null, availabilityError = '' }) {
   const lines = items.map(({ product, quantity }) => `<div class="qg-cart__line">
     <div style="min-width:0"><h2 class="qg-cart__name body-strong">${esc(product.nombre)}</h2><p class="qg-cart__meta body-sm">${esc(product.categoria || 'Dulzuras')} · ${cop(product.precio)} c/u</p></div>
     <span class="qg-price qg-cart__line-total price">${cop(Number(product.precio) * quantity)}</span>
@@ -195,13 +251,33 @@ export function checkoutView({ items, draft, count, total }) {
       </div>
       <div class="qg-field" id="g-name"><label class="qg-field__label label" for="f-name">¿Cómo te llamas? <span class="qg-required" aria-hidden="true">*</span></label><input id="f-name" name="name" class="qg-input body" autocomplete="name" placeholder="Ej. Laura Gómez" value="${esc(draft.name)}" aria-describedby="name-error" required>${errMsg('Escribe tu nombre.', 'name-error')}</div>
       <div class="qg-field" id="g-contact"><label class="qg-field__label label" for="f-contact">Tu WhatsApp <span class="qg-required" aria-hidden="true">*</span></label><input id="f-contact" name="contact" class="qg-input body" inputmode="tel" autocomplete="tel" placeholder="Ej. 300 123 4567" value="${esc(draft.contact)}" aria-describedby="contact-hint contact-error" required><p class="qg-field__hint body-sm" id="contact-hint">Te escribiremos para confirmar.</p>${errMsg('Déjanos un WhatsApp.', 'contact-error')}</div>
-      <div class="qg-field" id="g-date"><label class="qg-field__label label" for="f-date">¿Para qué fecha? <span class="qg-required" aria-hidden="true">*</span></label><input id="f-date" name="delivery_date" type="date" min="${esc(draft.minDate)}" class="qg-input body" value="${esc(draft.delivery_date)}" aria-describedby="date-error" required>${errMsg('Elige una fecha válida.', 'date-error')}</div>
+      <div class="qg-field qg-field--full" id="g-date" role="group" aria-labelledby="date-label" aria-describedby="date-hint date-error" data-invalid="false">
+        <span class="qg-field__label label" id="date-label">¿Para qué fecha? <span class="qg-required" aria-hidden="true">*</span></span>
+        <input id="f-date" name="delivery_date" type="hidden" value="${esc(draft.delivery_date)}">
+        <details class="qg-date-accordion" id="date-accordion" ${calendarExpanded ? 'open' : ''}>
+          <summary class="qg-date-accordion__summary">
+            <span>${draft.delivery_date ? `Fecha seleccionada: ${esc(fecha(draft.delivery_date))}` : 'Selecciona la fecha'}</span>
+            <span class="qg-date-accordion__indicator" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="qg-date-accordion__content">
+            ${deliveryCalendar({ month: calendarMonth, selectedDate: draft.delivery_date, minDate: draft.minDate, availability })}
+          </div>
+        </details>
+        <p class="qg-field__hint body-sm" id="date-hint">${availabilityError ? esc(availabilityError) : 'Solo puedes elegir fechas futuras disponibles en el calendario.'}</p>
+        ${errMsg('Elige una fecha disponible.', 'date-error')}
+      </div>
       <div class="qg-field" id="g-franja">
         <label class="qg-field__label label" for="f-franja">¿En qué momento del día? <span class="qg-required" aria-hidden="true">*</span></label>
-        <select id="f-franja" name="franja" class="qg-select body" required>
-          <option value="Mañana" ${draft.franja === 'Mañana' ? 'selected' : ''}>En la mañana (9:00 a. m. – 12:00 p. m.)</option>
-          <option value="Tarde" ${draft.franja === 'Tarde' ? 'selected' : ''}>En la tarde (2:00 p. m. – 5:00 p. m.)</option>
-        </select>
+        ${(() => {
+          if (!availability || !draft.delivery_date) {
+            return '<select id="f-franja" name="franja" class="qg-select body" required disabled><option value="">Primero selecciona una fecha disponible</option></select>';
+          }
+          const [year, month, day] = draft.delivery_date.split('-').map(Number);
+          const dayName = normalizeDayName(new Date(Date.UTC(year, month - 1, day)).getUTCDay());
+          const slots = availability.disponibilidadPorDia[dayName] || [];
+          const options = slots.map((slot) => `<option value="${esc(slot.franja)}" ${draft.franja === slot.franja ? 'selected' : ''}>${esc(slot.franja)} (${esc(slot.horaInicio)}–${esc(slot.horaFin)})</option>`).join('');
+          return `<select id="f-franja" name="franja" class="qg-select body" required ${slots.length ? '' : 'disabled'}><option value="">Selecciona una franja</option>${options}</select>`;
+        })()}
       </div>
       <div class="qg-field qg-field--full" id="g-method">
         <label class="qg-field__label label" for="f-metodo">¿Cómo te lo acercamos? <span class="qg-required" aria-hidden="true">*</span></label>

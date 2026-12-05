@@ -27,10 +27,15 @@ let products = [];
 let catalogLoaded = false;
 let catalogLoadPromise = null;
 let renderToken = 0;
+let deliveryAvailability = null;
+let deliveryAvailabilityError = '';
+let deliveryAvailabilityLoadPromise = null;
 let landingPhoto = null;
 const unavailableLandingPhotos = new Set();
 let filter = 'todo';
 let lastOrder = null;
+let calendarMonth = '';
+let calendarExpanded = false;
 let formDraft = {
   name: '',
   contact: '',
@@ -175,6 +180,34 @@ function syncDeliveryFields() {
   addressRequired.hidden = !isHomeDelivery;
 }
 
+function changeCalendarMonth(form, offset, control) {
+  formDraft = Object.fromEntries(new FormData(form));
+  calendarExpanded = true;
+  const [year, month] = calendarMonth.split('-').map(Number);
+  const nextMonth = new Date(Date.UTC(year, month - 1 + offset, 1));
+  calendarMonth = `${nextMonth.getUTCFullYear()}-${String(nextMonth.getUTCMonth() + 1).padStart(2, '0')}`;
+  viewCart();
+  requestAnimationFrame(() => {
+    $app.querySelector(`[data-calendar-${control}]`)?.focus();
+  });
+}
+
+function selectDeliveryDate(form, date) {
+  formDraft = { ...Object.fromEntries(new FormData(form)), delivery_date: date };
+  if (deliveryAvailability) {
+    const [year, month, day] = date.split('-').map(Number);
+    const dayNames = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+    const dayName = dayNames[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+    const slots = deliveryAvailability.disponibilidadPorDia[dayName] || [];
+    if (!slots.some((slot) => slot.franja === formDraft.franja)) formDraft.franja = '';
+  }
+  calendarMonth = date.slice(0, 7);
+  calendarExpanded = false;
+  render({ scroll: false }).then(() => {
+    $app.querySelector('#date-accordion summary')?.focus();
+  });
+}
+
 function viewCart() {
   const items = cartStore.entries()
     .map(([id, quantity]) => ({
@@ -189,11 +222,16 @@ function viewCart() {
   }
 
   const total = cartStore.total(products);
+  if (!calendarMonth) calendarMonth = (formDraft.delivery_date || hoy()).slice(0, 7);
   $app.innerHTML = checkoutView({
     items,
     draft: { ...formDraft, minDate: hoy() },
+    calendarMonth,
+    calendarExpanded,
     count: cartStore.count(),
-    total
+    total,
+    availability: deliveryAvailability,
+    availabilityError: deliveryAvailabilityError
   });
 
   bindCart();
@@ -206,11 +244,54 @@ function viewCart() {
     formDraft = Object.fromEntries(new FormData(form));
     syncDeliveryFields();
   });
+  const calendar = document.getElementById('delivery-calendar');
+  document.getElementById('date-accordion').addEventListener('toggle', (event) => {
+    calendarExpanded = event.currentTarget.open;
+  });
+  calendar.querySelector('[data-calendar-prev]').addEventListener('click', () => {
+    changeCalendarMonth(form, -1, 'prev');
+  });
+  calendar.querySelector('[data-calendar-next]').addEventListener('click', () => {
+    changeCalendarMonth(form, 1, 'next');
+  });
+  calendar.querySelectorAll('[data-calendar-date]:not(:disabled)').forEach((button) => {
+    button.addEventListener('click', () => selectDeliveryDate(form, button.dataset.calendarDate));
+  });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     submitOrder(form, items, total);
   });
+}
+function getRemainingCupos(value) {
+  if (!deliveryAvailability) return 0;
+  const capacity = Number.isFinite(Number(deliveryAvailability.capacidadPorFecha))
+    ? Number(deliveryAvailability.capacidadPorFecha)
+    : 0;
+  const used = Number((deliveryAvailability.cuposUsadosPorFecha || {})[value] || 0);
+  return Math.max(0, capacity - used);
+}
+function isDeliveryDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day] = match.map(Number);
+  if (new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10) !== value) return false;
+  if (!deliveryAvailability) return false;
+  if (value <= hoy()) return false;
+  if (getRemainingCupos(value) <= 0) return false;
+  if ((deliveryAvailability.fechasBloqueadas || []).includes(value)) return false;
+  const dayNames = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const dayName = dayNames[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return (deliveryAvailability.disponibilidadPorDia[dayName] || []).length > 0;
+}
+
+function isDeliverySlotAvailable(date, franja) {
+  if (!deliveryAvailability || !date || !franja) return false;
+  const [year, month, day] = date.split('-').map(Number);
+  const dayNames = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const dayName = dayNames[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return (deliveryAvailability.disponibilidadPorDia[dayName] || [])
+    .some((slot) => slot.franja === franja);
 }
 
 async function submitOrder(form, items, total) {
@@ -219,21 +300,30 @@ async function submitOrder(form, items, total) {
   const invalid = {
     name: formDraft.name.trim().length < 2,
     contact: formDraft.contact.trim().length < 5,
-    date: !formDraft.delivery_date || formDraft.delivery_date < hoy(),
+    date: !formDraft.delivery_date || formDraft.delivery_date < hoy() || !isDeliveryDate(formDraft.delivery_date),
+    franja: !formDraft.franja || deliveryAvailabilityError || !isDeliverySlotAvailable(formDraft.delivery_date, formDraft.franja),
     address: isHomeDelivery && formDraft.direccion.trim().length < 5
   };
 
-  for (const [field, isInvalid] of Object.entries(invalid)) {
-    const group = document.getElementById(`g-${field}`);
-    if (group) {
-      group.dataset.invalid = String(isInvalid);
-      const input = group.querySelector('input');
-      if (input) input.setAttribute('aria-invalid', String(isInvalid));
-    }
-  }
   if (Object.values(invalid).some(Boolean)) {
     const firstInvalid = Object.keys(invalid).find((field) => invalid[field]);
-    document.querySelector(`#g-${firstInvalid} input`).focus();
+    if (firstInvalid === 'date' && !calendarExpanded) {
+      calendarExpanded = true;
+      await render({ scroll: false });
+    }
+    for (const [field, isInvalid] of Object.entries(invalid)) {
+      const group = document.getElementById(`g-${field}`);
+      if (group) {
+        group.dataset.invalid = String(isInvalid);
+        const input = field === 'date' ? group.querySelector('.qg-date-calendar') : group.querySelector('input');
+        if (input) input.setAttribute('aria-invalid', String(isInvalid));
+      }
+    }
+    const control = firstInvalid === 'date'
+      ? document.querySelector('#delivery-calendar [data-calendar-date]:not(:disabled)') ||
+        document.querySelector('#delivery-calendar [data-calendar-next]')
+      : document.querySelector(`#g-${firstInvalid} input, #g-${firstInvalid} select`);
+    control?.focus();
     return;
   }
 
@@ -283,6 +373,8 @@ async function submitOrder(form, items, total) {
         direccion: '',
         notes: ''
       };
+      calendarMonth = hoy().slice(0, 7);
+      calendarExpanded = false;
       location.hash = '#/gracias';
       return;
     }
@@ -329,6 +421,25 @@ async function loadCatalog() {
   await catalogLoadPromise;
 }
 
+async function loadDeliveryAvailability() {
+  if (deliveryAvailability) return;
+  if (deliveryAvailabilityLoadPromise) return deliveryAvailabilityLoadPromise;
+  deliveryAvailabilityLoadPromise = api.getDeliveryAvailability()
+    .then((availability) => {
+      deliveryAvailability = availability;
+      deliveryAvailabilityError = '';
+    })
+    .catch((error) => {
+      deliveryAvailability = null;
+      deliveryAvailabilityError = error.message || 'No pudimos consultar la disponibilidad en este momento.';
+      console.error('Error al cargar la disponibilidad:', error);
+    })
+    .finally(() => {
+      deliveryAvailabilityLoadPromise = null;
+    });
+  await deliveryAvailabilityLoadPromise;
+}
+
 async function render(options = {}) {
   const renderId = ++renderToken;
   let route = location.hash.replace(/^#/, '') || '/';
@@ -359,6 +470,8 @@ async function render(options = {}) {
   if (route === '/') {
     viewLanding();
   } else if (route === '/pedido') {
+    await loadDeliveryAvailability();
+    if (renderId !== renderToken) return;
     viewCart();
   } else if (route === '/gracias') {
     viewThanks();

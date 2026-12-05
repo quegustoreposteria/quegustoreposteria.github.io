@@ -11,7 +11,7 @@ export function createApiClient({
   }
 
   async function getCatalog() {
-    const data = await request(endpoint, {
+    const data = await request(`${endpoint}?accion=catalogo`, {
       method: 'GET',
       credentials: 'omit',
       redirect: 'follow'
@@ -19,6 +19,21 @@ export function createApiClient({
     if (Array.isArray(data)) return data;
     if (data && data.ok && Array.isArray(data.productos)) return data.productos;
     throw new Error(data && data.error ? data.error : 'El catálogo no tiene un formato válido.');
+  }
+
+  async function getDeliveryAvailability() {
+    const data = await request(`${endpoint}?accion=disponibilidad`, {
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'follow'
+    });
+    if (data && data.ok === false) {
+      throw new Error(data.error || 'No pudimos consultar la disponibilidad en este momento.');
+    }
+    if (data && data.zonaHoraria && data.disponibilidadPorDia && Array.isArray(data.fechasBloqueadas)) {
+      return data;
+    }
+    throw new Error('No pudimos consultar la disponibilidad en este momento.');
   }
 
   async function createOrder(payload) {
@@ -31,5 +46,5 @@ export function createApiClient({
     });
   }
 
-  return { getCatalog, createOrder };
+  return { getCatalog, getDeliveryAvailability, createOrder };
 }
