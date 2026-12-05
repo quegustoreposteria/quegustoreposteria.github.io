@@ -31,7 +31,16 @@ export function createApiClient({
       throw new Error(data.error || 'No pudimos consultar la disponibilidad en este momento.');
     }
     if (data && data.zonaHoraria && data.disponibilidadPorDia && Array.isArray(data.fechasBloqueadas)) {
+      if (!Number.isInteger(Number(data.capacidadPorFecha)) ||
+          Number(data.capacidadPorFecha) < 1 ||
+          !data.cuposUsadosPorFecha ||
+          typeof data.cuposUsadosPorFecha !== 'object') {
+        throw new Error('La disponibilidad de entregas recibida está incompleta. Implementa la versión actual de Apps Script.');
+      }
       return data;
+    }
+    if (data && data.ok && Array.isArray(data.productos)) {
+      throw new Error('La Web App publicada no tiene activa la disponibilidad de entregas. Implementa la versión actual de Apps Script.');
     }
     throw new Error('No pudimos consultar la disponibilidad en este momento.');
   }

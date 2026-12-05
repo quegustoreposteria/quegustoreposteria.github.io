@@ -40,34 +40,36 @@ function AvailabilityService_getAvailability_() {
     const slotsByDay = {};
     const seenSlots = {};
 
+    if (!Array.isArray(source.weeklyRows) || !Array.isArray(source.blockedRows)) {
+      throw new Error('Falta la configuración de disponibilidad.');
+    }
+
     for (let index = 0; index < source.weeklyRows.length; index += 1) {
       const row = source.weeklyRows[index];
-      const hasAnyValue = row.some(function(value) {
-        return String(value || '').trim() !== '';
-      });
-      if (!hasAnyValue) continue;
+      if (!row || typeof row !== 'object') {
+        throw new Error(`La entrada ${index + 1} de disponibilidad semanal tiene valores inválidos.`);
+      }
+      const day = AvailabilityService_normalizeDay_(row.dia);
+      const slotName = String(row.franja || '').trim();
+      const start = AvailabilityService_parseTime_(row.horaInicio);
+      const end = AvailabilityService_parseTime_(row.horaFin);
+      const active = row.activa === true;
 
-      const day = AvailabilityService_normalizeDay_(row[0]);
-      const slotName = String(row[1] || '').trim();
-      const start = AvailabilityService_parseTime_(row[2]);
-      const end = AvailabilityService_parseTime_(row[3]);
-      const active = String(row[4] || '').trim().toUpperCase();
-
-      if (!['viernes', 'sabado'].includes(day) ||
+      if (!['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'].includes(day) ||
           !['Mañana', 'Tarde'].includes(slotName) ||
           !start || !end ||
           start >= end ||
-          !['SI', 'NO'].includes(active)) {
-        throw new Error(`La fila ${index + 2} de disponibilidad semanal tiene valores inválidos.`);
+          typeof row.activa !== 'boolean') {
+        throw new Error(`La entrada ${index + 1} de disponibilidad semanal tiene valores inválidos.`);
       }
 
       const key = day + '|' + slotName;
       if (seenSlots[key]) {
-        throw new Error(`La combinación ${row[0]} / ${slotName} aparece duplicada.`);
+        throw new Error(`La combinación ${row.dia} / ${slotName} aparece duplicada.`);
       }
       seenSlots[key] = true;
 
-      if (active === 'SI') {
+      if (active) {
         if (!slotsByDay[day]) slotsByDay[day] = [];
         slotsByDay[day].push({
           franja: slotName,
@@ -80,13 +82,9 @@ function AvailabilityService_getAvailability_() {
     const blocked = [];
     const seenBlocked = {};
     for (let index = 0; index < source.blockedRows.length; index += 1) {
-      const row = source.blockedRows[index];
-      const dateText = String(row[0] || '').trim();
-      if (!dateText) continue;
-      const iso = AvailabilityService_parseBlockedDate_(dateText);
-      if (!iso) {
-        throw new Error(`La fecha bloqueada de la fila ${index + 2} no tiene el formato DD/MM/YYYY.`);
-      }
+      const dateText = String(source.blockedRows[index] || '').trim();
+      const iso = AvailabilityService_parseIsoDate_(dateText);
+      if (!iso) throw new Error(`La fecha bloqueada ${dateText} no tiene el formato YYYY-MM-DD.`);
       if (seenBlocked[iso]) {
         throw new Error(`La fecha bloqueada ${dateText} aparece duplicada.`);
       }
@@ -113,7 +111,7 @@ function AvailabilityService_getAvailability_() {
       cuposUsadosPorFecha: AvailabilityRepository_countReservations_()
     };
   } catch (error) {
-    Logger.log('Error al leer Configuracion_Entregas: ' + error.toString());
+    Logger.log('Error al leer la configuración de entregas: ' + error.toString());
     throw new Error('No pudimos consultar la disponibilidad en este momento.');
   }
 }

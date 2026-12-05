@@ -55,7 +55,7 @@
   </style>
 </head>
 <body>
-  <div class="preview-notice">Vista previa local · productos de muestra · no se guardan pedidos en Google Sheets</div>
+  <div class="preview-notice">Vista previa local · productos de muestra y disponibilidad simulada para diciembre de 2026 · no se guardan pedidos en Google Sheets</div>
   <section class="brand-options" aria-labelledby="brand-options-title">
     <div class="brand-options__inner">
       <h1 class="brand-options__title" id="brand-options-title">Compara las opciones de marca</h1>
@@ -122,14 +122,26 @@
         await new Promise((resolve) => window.setTimeout(resolve, 100));
         if (String(url).includes('accion=disponibilidad')) {
           return new Response(JSON.stringify({
+            ok: true,
             zonaHoraria: 'America/Bogota',
             disponibilidadPorDia: {
-              viernes: [{ franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }],
-              sabado: [{ franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' }]
+              viernes: [
+                { franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' },
+                { franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }
+              ],
+              sabado: [
+                { franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' },
+                { franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }
+              ]
             },
             fechasBloqueadas: [],
-            capacidadPorFecha: 4,
-            cuposUsadosPorFecha: { '2026-12-04': 1, '2026-12-05': 4 }
+            capacidadPorFecha: 5,
+            cuposUsadosPorFecha: {
+              '2026-12-11': 1,
+              '2026-12-12': 4,
+              '2026-12-18': 5,
+              '2026-12-19': 2
+            }
           }), {
             status: 200,
             headers: { 'Content-Type': 'application/json' }
@@ -143,7 +155,7 @@
       return realFetch(url, options);
     };
   </script>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261205-calendar2">
+  <script type="module" src="./app.js?v=20261205-calendar2"></script>
 </body>
 </html>

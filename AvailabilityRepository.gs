@@ -1,18 +1,12 @@
 function AvailabilityRepository_read_() {
-  const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
-  const sheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.deliveryConfig);
-  if (!sheet) {
-    throw new Error('No existe la hoja Configuracion_Entregas.');
-  }
-
-  const lastRow = Math.max(sheet.getLastRow(), 2);
-  const weeklyRows = sheet.getRange(2, 1, Math.max(lastRow - 1, 0), 5).getValues();
-  const blockedRows = sheet.getRange(2, 7, Math.max(lastRow - 1, 0), 2).getValues();
-  const capacityPerDate = sheet.getRange('J2').getValue();
   return {
-    weeklyRows: weeklyRows,
-    blockedRows: blockedRows,
-    capacityPerDate: capacityPerDate
+    weeklyRows: APP_CONFIG.delivery && APP_CONFIG.delivery.disponibilidadSemanal
+      ? APP_CONFIG.delivery.disponibilidadSemanal
+      : null,
+    blockedRows: APP_CONFIG.delivery && APP_CONFIG.delivery.fechasBloqueadas
+      ? APP_CONFIG.delivery.fechasBloqueadas
+      : null,
+    capacityPerDate: APP_CONFIG.delivery ? APP_CONFIG.delivery.cuposPorFecha : null
   };
 }
 

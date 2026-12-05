@@ -37,3 +37,14 @@ test('sends an order as JSON and surfaces HTTP failures', async () => {
   });
   await assert.rejects(failingApi.getCatalog(), /Error HTTP 503/);
 });
+
+test('explains when the published app returns the catalog instead of delivery availability', async () => {
+  const api = createApiClient({
+    fetcher: async () => new Response(JSON.stringify({ ok: true, productos: [] }), { status: 200 })
+  });
+
+  await assert.rejects(
+    api.getDeliveryAvailability(),
+    /Web App publicada no tiene activa la disponibilidad de entregas/
+  );
+});

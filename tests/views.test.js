@@ -25,28 +25,38 @@ test('checkout calendar uses configured weekly availability and blocked dates', 
     availability: {
       zonaHoraria: 'America/Bogota',
       disponibilidadPorDia: {
-        miercoles: [{ franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' }],
-        viernes: [{ franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }]
+        viernes: [
+          { franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' },
+          { franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }
+        ],
+        sabado: [
+          { franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' },
+          { franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }
+        ]
       },
       fechasBloqueadas: ['2026-03-18'],
-      capacidadPorFecha: 4,
-      cuposUsadosPorFecha: { '2026-03-20': 4, '2026-03-27': 1 }
+      capacidadPorFecha: 5,
+      cuposUsadosPorFecha: { '2026-03-20': 5, '2026-03-27': 1 }
     },
     calendarMonth: '2026-03',
     count: 2,
     total: 24000
   });
 
-  const calendarDay = (date) => html.match(new RegExp(`<button[^>]*data-calendar-date="${date}"[^>]*>`))?.[0] || '';
-  assert.match(html, /id="delivery-calendar"/);
+  const calendarDay = (date) => html.match(new RegExp(`<button[^>]*data-delivery-date="${date}"[^>]*>`))?.[0] || '';
+  assert.match(html, /class="delivery-calendar"/);
   assert.match(html, /Selecciona la fecha/);
   assert.match(html, /<details class="qg-date-accordion" id="date-accordion"\s*>/);
   assert.match(calendarDay('2026-03-18'), /disabled/);
+  assert.match(calendarDay('2026-03-18'), /is-unavailable/);
   assert.match(calendarDay('2026-03-20'), /disabled/);
+  assert.match(calendarDay('2026-03-20'), /is-unavailable/);
   assert.doesNotMatch(calendarDay('2026-03-27'), /disabled/);
+  assert.doesNotMatch(calendarDay('2026-03-21'), /disabled/);
+  assert.match(calendarDay('2026-03-21'), /is-available/);
   assert.match(calendarDay('2026-03-19'), /disabled/);
   assert.match(calendarDay('2026-03-17'), /disabled/);
-  assert.match(html, /Solo puedes elegir fechas futuras disponibles/);
+  assert.match(html, /Elige una fecha futura en viernes o sábado/);
   assert.match(html, /@somosquegusto/);
   assert.match(html, /Cookie de prueba/);
 });
@@ -73,6 +83,33 @@ test('date accordion can open and displays the selected date when closed', () =>
 
   assert.match(closed, /Fecha seleccionada: miércoles, 18 de marzo/);
   assert.match(open, /<details class="qg-date-accordion" id="date-accordion" open>/);
+});
+
+test('calendar shows why dates are unavailable when the availability API fails', () => {
+  const html = checkoutView({
+    items: [{ product, quantity: 1 }],
+    draft: {
+      name: '',
+      contact: '',
+      delivery_date: '',
+      franja: '',
+      metodoEntrega: 'Domicilio',
+      direccion: '',
+      notes: '',
+      minDate: '2026-03-15'
+    },
+    availability: null,
+    availabilityError: 'La Web App publicada no tiene activa la disponibilidad de entregas. Implementa la versión actual de Apps Script.',
+    calendarMonth: '2026-03',
+    count: 1,
+    total: 12000
+  });
+
+  const friday = html.match(/<button[^>]*data-delivery-date="2026-03-20"[^>]*>/)?.[0] || '';
+  const saturday = html.match(/<button[^>]*data-delivery-date="2026-03-21"[^>]*>/)?.[0] || '';
+  assert.match(friday, /disabled/);
+  assert.match(saturday, /disabled/);
+  assert.match(html, /role="alert">La Web App publicada no tiene activa la disponibilidad/);
 });
 
 test('catalog view filters products while preserving cart summary', () => {

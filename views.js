@@ -1,4 +1,5 @@
 import { cop, esc, fecha, safeImageUrl } from './format.js';
+import { renderDeliveryCalendar } from './delivery-calendar.js';
 
 const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -16,58 +17,6 @@ const errMsg = (message, id) => `<p class="qg-field__error body-sm" id="${id}">$
 
 function normalizeDayName(day) {
   return ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][day];
-}
-
-function deliveryCalendar({ month, selectedDate, minDate, availability }) {
-  const [year, monthNumber] = month.split('-').map(Number);
-  const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
-  const leadingDays = (firstDay + 6) % 7;
-  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const monthLabel = new Date(Date.UTC(year, monthNumber - 1, 15, 12))
-    .toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const cells = [];
-
-  for (let index = 0; index < leadingDays; index += 1) {
-    cells.push('<span class="qg-date-calendar__blank" aria-hidden="true"></span>');
-  }
-  for (let day = 1; day <= daysInMonth; day += 1) {
-    const date = `${year}-${String(monthNumber).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const weekday = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay();
-    const dayName = normalizeDayName(weekday);
-    const slots = availability && availability.disponibilidadPorDia
-      ? availability.disponibilidadPorDia[dayName] || []
-      : [];
-    const capacity = availability && Number.isFinite(Number(availability.capacidadPorFecha))
-      ? Number(availability.capacidadPorFecha)
-      : 0;
-    const used = availability && availability.cuposUsadosPorFecha
-      ? Number(availability.cuposUsadosPorFecha[date] || 0)
-      : 0;
-    const remaining = Math.max(0, capacity - used);
-    const enabled = date > minDate &&
-      slots.length > 0 &&
-      remaining > 0 &&
-      !(availability && availability.fechasBloqueadas || []).includes(date);
-    const selected = date === selectedDate;
-    const stateLabel = enabled ? `Disponible, ${remaining} cupo${remaining === 1 ? '' : 's'} restantes` : 'No disponible';
-    cells.push(`<button class="qg-date-calendar__day ${selected ? 'is-selected' : ''}" type="button" data-calendar-date="${date}" aria-label="${esc(fecha(date))}, ${stateLabel}" aria-pressed="${selected}" ${enabled ? '' : 'disabled'}>${day}</button>`);
-  }
-  while (cells.length % 7 !== 0) {
-    cells.push('<span class="qg-date-calendar__blank" aria-hidden="true"></span>');
-  }
-
-  return `<div class="qg-date-calendar" id="delivery-calendar" role="group" aria-labelledby="calendar-month">
-    <div class="qg-date-calendar__toolbar">
-      <button class="qg-date-calendar__nav" type="button" data-calendar-prev aria-label="Mes anterior" ${month <= minDate.slice(0, 7) ? 'disabled' : ''}>‹</button>
-      <h3 class="qg-date-calendar__month" id="calendar-month" aria-live="polite">${esc(monthLabel)}</h3>
-      <button class="qg-date-calendar__nav" type="button" data-calendar-next aria-label="Mes siguiente">›</button>
-    </div>
-    <div class="qg-date-calendar__weekdays" aria-hidden="true">
-      <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
-    </div>
-    <div class="qg-date-calendar__days">${cells.join('')}</div>
-    <p class="qg-date-calendar__legend body-sm"><span aria-hidden="true">●</span> Disponible <span aria-hidden="true">—</span> No disponible</p>
-  </div>`;
 }
 
 export function header(count) {
@@ -260,10 +209,10 @@ export function checkoutView({ items, draft, calendarMonth, calendarExpanded = f
             <span class="qg-date-accordion__indicator" aria-hidden="true">⌄</span>
           </summary>
           <div class="qg-date-accordion__content">
-            ${deliveryCalendar({ month: calendarMonth, selectedDate: draft.delivery_date, minDate: draft.minDate, availability })}
+            ${renderDeliveryCalendar({ month: calendarMonth, selectedDate: draft.delivery_date, minDate: draft.minDate, availability, availabilityError })}
           </div>
         </details>
-        <p class="qg-field__hint body-sm" id="date-hint">${availabilityError ? esc(availabilityError) : 'Solo puedes elegir fechas futuras disponibles en el calendario.'}</p>
+        <p class="qg-field__hint body-sm" id="date-hint">Elige una fecha futura disponible en viernes o sábado.</p>
         ${errMsg('Elige una fecha disponible.', 'date-error')}
       </div>
       <div class="qg-field" id="g-franja">

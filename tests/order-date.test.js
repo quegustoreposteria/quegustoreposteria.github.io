@@ -38,8 +38,14 @@ test('order service accepts only configured dates and slots', () => {
     },
     AvailabilityService_validate_(fechaEntrega, franja) {
       const slots = {
-        miercoles: [{ franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' }],
-        viernes: [{ franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }]
+        viernes: [
+          { franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' },
+          { franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }
+        ],
+        sabado: [
+          { franja: 'Mañana', horaInicio: '09:00', horaFin: '12:00' },
+          { franja: 'Tarde', horaInicio: '14:00', horaFin: '17:00' }
+        ]
       };
       const weekday = new Date(fechaEntrega + 'T12:00:00Z').getUTCDay();
       const dayNames = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
@@ -64,10 +70,11 @@ test('order service accepts only configured dates and slots', () => {
     carrito: [{ idProducto: 'cookie-1', cantidad: 1 }]
   });
 
-  const wednesday = nextDateForWeekday(3);
   const friday = nextDateForWeekday(5);
+  const saturday = nextDateForWeekday(6);
   const thursday = nextDateForWeekday(4);
-  assert.equal(service.OrderService_prepare_(payloadFor(wednesday)).fechaEntrega, wednesday);
+  assert.equal(service.OrderService_prepare_(payloadFor(friday)).fechaEntrega, friday);
+  assert.equal(service.OrderService_prepare_(payloadFor(saturday, 'Tarde')).fechaEntrega, saturday);
   assert.equal(service.OrderService_prepare_(payloadFor(friday, 'Tarde')).fechaEntrega, friday);
   assert.throws(
     () => service.OrderService_prepare_(payloadFor(thursday)),
