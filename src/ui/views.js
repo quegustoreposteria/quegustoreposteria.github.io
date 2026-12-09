@@ -1,4 +1,4 @@
-import { cop, esc, fecha, safeImageUrl } from './format.js';
+import { cop, esc, fecha, safeImageUrl } from '../utils/format.js';
 
 const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -21,7 +21,7 @@ export function header(count) {
 
   return `<header class="qg-header"><div class="qg-header__inner">
     <a class="qg-brand" href="#/" aria-label="Qué Gusto · Repostería, inicio">
-      <img class="qg-header__logo" src="./logo-A-blanco.png" alt="Qué Gusto · Repostería">
+      <img class="qg-header__logo" src="./assets/images/logo-A-blanco.png" alt="Qué Gusto · Repostería">
     </a>
     <div class="qg-header__actions">${actionBtn}</div>
   </div></header>`;

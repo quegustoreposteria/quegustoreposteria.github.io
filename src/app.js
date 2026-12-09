@@ -1,6 +1,6 @@
-import { createApiClient } from './api.js';
-import { createCartStore } from './cart-store.js';
-import { esc, hoy, safeImageUrl } from './format.js';
+import { createApiClient } from './services/api.js';
+import { createCartStore } from './state/cart-store.js';
+import { esc, hoy, safeImageUrl } from './utils/format.js';
 import {
   catalogErrorView,
   catalogView,
@@ -10,7 +10,7 @@ import {
   loadingView,
   svg,
   thanksView
-} from './views.js';
+} from './ui/views.js';
 
 const LANDING_PHOTOS = [
   { url: 'https://drive.google.com/thumbnail?id=1sXB18_u1lufD5UxSKLK1ptigVskaNm22&sz=w1200', name: 'Pausa con café' },
