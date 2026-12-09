@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createCartStore } from '../cart-store.js';
+import { createCartStore } from '../src/state/cart-store.js';
 
 function memoryStorage(initialValue = '{}') {
   const values = new Map([['qg-cart', initialValue]]);

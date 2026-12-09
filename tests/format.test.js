@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { esc, safeImageUrl } from '../format.js';
+import { esc, safeImageUrl } from '../src/utils/format.js';
 
 test('escapes markup characters before rendering dynamic content', () => {
   assert.equal(esc(`<img src="x" onerror='bad'>`), '&lt;img src=&quot;x&quot; onerror=&#39;bad&#39;&gt;');

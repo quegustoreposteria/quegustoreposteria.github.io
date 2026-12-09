@@ -105,8 +105,8 @@ La tienda es de consulta y solicitud de pedidos. La administración del catálog
 
 ## Implementación
 
-- Mantener colores y medidas como variables CSS en `styles.html`.
+- Mantener colores y medidas como variables CSS en `src/styles/styles.css`.
 - Mantener el contenido visible independiente de los nombres internos de columnas de Sheets.
-- Usar `Index.html` como plantilla de entrada; `app.html` contiene la interfaz dinámica.
+- Usar `index.html` como punto de entrada; `src/app.js` y `src/ui/views.js` contienen la interfaz dinámica.
 - La hoja `Capacidad_Logística` no tiene reglas configuradas actualmente; no usarla para bloquear pedidos sin definir primero su comportamiento.
 - Antes de cambiar el diseño, verificar móvil, teclado, lector de pantalla, catálogo vacío, imágenes ausentes, carrito vacío, errores de red y confirmación de solicitud.

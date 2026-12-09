@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkoutView, catalogView, emptyCartView } from '../views.js';
+import { checkoutView, catalogView, emptyCartView } from '../src/ui/views.js';
 
 const product = {
   id: 'cookie-1',

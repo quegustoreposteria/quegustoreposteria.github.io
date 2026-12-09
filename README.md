@@ -2,26 +2,30 @@
 
 Interfaz mobile-first para el catálogo y la solicitud de pedidos de Qué Gusto · Repostería. No captura pagos ni incluye un panel administrativo: el catálogo se mantiene directamente en Google Sheets, con acceso compartido solo a las cuentas autorizadas.
 
-Consulta [design.md](./design.md) para las reglas visuales, tipografía, componentes, accesibilidad y tono de contenido.
+Consulta [docs/design.md](./docs/design.md) para las reglas visuales, tipografía, componentes, accesibilidad y tono de contenido.
 
 ## Arquitectura
 
 La app separa la interfaz, las operaciones de negocio y las integraciones:
 
-- `app.js`: enrutamiento, coordinación de pantallas y eventos del navegador.
-- `views.js`: plantillas HTML de portada, catálogo, pedido y estados.
-- `cart-store.js`: estado persistido del carrito, cantidades y totales.
-- `api.js`: comunicación con la Web App de Apps Script.
-- `format.js`: formato monetario, fechas, escape HTML y validación de URLs.
-- `tests/`: pruebas unitarias del cliente API, carrito y utilidades. Ejecuta `npm test` con Node.js.
-- `Index.html`, `styles.html`, `app.html`: plantilla, estilos y comportamiento del catálogo.
-- `Code.gs`: puntos de entrada de la Web App y funciones invocables desde el navegador.
-- `CatalogService.gs` y `CatalogRepository.gs`: caché breve y lectura del catálogo en Sheets.
-- `OrderService.gs` y `OrderRepository.gs`: validación del pedido y persistencia.
-- `OrderAutomation.gs`: correo, Calendar y Tasks; sus fallos no deshacen un pedido guardado.
-- `Config.gs`: nombres de hojas, zona horaria y configuración del proyecto.
+- `index.html` y `preview.html`: entrada principal para GitHub Pages y vista previa local con datos de muestra.
+- `assets/images/`: isotipo y logotipo de la marca.
+- `src/app.js`: enrutamiento, coordinación de pantallas y eventos del navegador.
+- `src/styles/styles.css`: estilos globales de la aplicación.
+- `src/ui/views.js`: plantillas HTML de portada, catálogo, pedido y estados.
+- `src/state/cart-store.js`: estado persistido del carrito, cantidades y totales.
+- `src/services/api.js`: comunicación con la Web App de Apps Script.
+- `src/utils/format.js`: formato monetario, fechas, escape HTML y validación de URLs.
+- `tests/`: pruebas unitarias del cliente API, carrito, vistas y utilidades. Ejecuta `npm test` con Node.js.
+- `apps-script/`: código backend para Google Apps Script:
+  - `Code.gs`: puntos de entrada de la Web App y funciones invocables desde el navegador.
+  - `CatalogService.gs` y `CatalogRepository.gs`: caché breve y lectura del catálogo en Sheets.
+  - `OrderService.gs` y `OrderRepository.gs`: validación del pedido y persistencia.
+  - `OrderAutomation.gs`: correo, Calendar y Tasks; sus fallos no deshacen un pedido guardado.
+  - `Config.gs`: nombres de hojas, zona horaria y configuración del proyecto.
+- `docs/design.md`: guía de diseño, tipografía, componentes y accesibilidad.
 
-Los nombres `Index`, `styles` y `app` deben coincidir con los argumentos de `createTemplateFromFile` e `include` en `Code.gs`. Apps Script no usa carpetas de módulos como un servidor Node; estos archivos `.gs` mantienen responsabilidades separadas dentro del mismo proyecto.
+En Google Apps Script todos los archivos `.gs` comparten el mismo espacio de nombres global plano; por eso dentro de `apps-script/` se mantienen sin subcarpetas internas, conservando responsabilidades separadas.
 
 ## Estructura esperada en Google Sheets
 

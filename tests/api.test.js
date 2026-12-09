@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApiClient } from '../api.js';
+import { createApiClient } from '../src/services/api.js';
 
 test('loads products from the published API response shape', async () => {
   const calls = [];
