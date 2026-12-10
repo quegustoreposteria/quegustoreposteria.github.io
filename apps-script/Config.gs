@@ -5,7 +5,7 @@ const APP_CONFIG = Object.freeze({
   timeZone: 'America/Bogota',
   catalogCacheSeconds: 60,
   defaultDailyQuota: 4,
-  bookingHorizonWeeks: 1,
+  bookingHorizonWeeks: 12,
   cutoffDayOfWeek: 3,
   cutoffHour: 18,
   allowedDeliveryDays: Object.freeze([5, 6]),

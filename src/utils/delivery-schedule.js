@@ -72,7 +72,7 @@ function bogotaIsoDate(nowDate) {
 
 export function computeDeliveryWindow(
   nowInput = new Date(),
-  { horizonWeeks = 1, cutoffWeekday = 3, cutoffHour = 18 } = {}
+  { horizonWeeks = 12, cutoffWeekday = 3, cutoffHour = 18 } = {}
 ) {
   const nowDate = nowInput instanceof Date ? nowInput : new Date(nowInput);
   const serverDate = bogotaIsoDate(nowDate);

@@ -31,9 +31,19 @@ test('closes current week Friday and Saturday at Wednesday 18:00 America/Bogota'
   assert.equal(isCutoffPassed('2026-12-19', atCutoff), false);
 });
 
-test('computes 1-week rolling window across cutoff, weekend and year change', () => {
+test('computes rolling window across cutoff, weekend, year change and future weeks', () => {
+  const defaultWindow = computeDeliveryWindow('2026-12-09T18:00:00-05:00');
+  assert.equal(defaultWindow.serverDate, '2026-12-09');
+  assert.deepEqual(defaultWindow.closedDates, ['2026-12-11', '2026-12-12']);
+  assert.equal(defaultWindow.openDates.length, 24);
+  assert.equal(defaultWindow.openDates[0], '2026-12-18');
+  assert.equal(defaultWindow.openDates[1], '2026-12-19');
+  assert.equal(defaultWindow.openDates[22], '2027-03-05');
+  assert.equal(defaultWindow.openDates[23], '2027-03-06');
+  assert.ok(defaultWindow.openDates.every((dateStr) => isDeliveryWeekday(dateStr)));
+
   assert.deepEqual(
-    computeDeliveryWindow('2026-12-09T17:59:59-05:00'),
+    computeDeliveryWindow('2026-12-09T17:59:59-05:00', { horizonWeeks: 1 }),
     {
       serverDate: '2026-12-09',
       closedDates: [],
@@ -42,7 +52,7 @@ test('computes 1-week rolling window across cutoff, weekend and year change', ()
   );
 
   assert.deepEqual(
-    computeDeliveryWindow('2026-12-09T18:00:00-05:00'),
+    computeDeliveryWindow('2026-12-09T18:00:00-05:00', { horizonWeeks: 1 }),
     {
       serverDate: '2026-12-09',
       closedDates: ['2026-12-11', '2026-12-12'],
@@ -51,7 +61,7 @@ test('computes 1-week rolling window across cutoff, weekend and year change', ()
   );
 
   assert.deepEqual(
-    computeDeliveryWindow('2026-12-11T10:00:00-05:00'),
+    computeDeliveryWindow('2026-12-11T10:00:00-05:00', { horizonWeeks: 1 }),
     {
       serverDate: '2026-12-11',
       closedDates: ['2026-12-11', '2026-12-12'],
@@ -60,7 +70,7 @@ test('computes 1-week rolling window across cutoff, weekend and year change', ()
   );
 
   assert.deepEqual(
-    computeDeliveryWindow('2026-12-12T10:00:00-05:00'),
+    computeDeliveryWindow('2026-12-12T10:00:00-05:00', { horizonWeeks: 1 }),
     {
       serverDate: '2026-12-12',
       closedDates: ['2026-12-12'],
@@ -69,7 +79,7 @@ test('computes 1-week rolling window across cutoff, weekend and year change', ()
   );
 
   assert.deepEqual(
-    computeDeliveryWindow('2026-12-13T10:00:00-05:00'),
+    computeDeliveryWindow('2026-12-13T10:00:00-05:00', { horizonWeeks: 1 }),
     {
       serverDate: '2026-12-13',
       closedDates: [],
@@ -78,7 +88,7 @@ test('computes 1-week rolling window across cutoff, weekend and year change', ()
   );
 
   assert.deepEqual(
-    computeDeliveryWindow('2026-12-30T19:00:00-05:00'),
+    computeDeliveryWindow('2026-12-30T19:00:00-05:00', { horizonWeeks: 1 }),
     {
       serverDate: '2026-12-30',
       closedDates: ['2027-01-01', '2027-01-02'],

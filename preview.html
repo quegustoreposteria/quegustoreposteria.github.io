@@ -138,14 +138,21 @@
       for (let c = serverDate; c < friday; c = add(c, 1)) {
         if (dow(c) === 5 || dow(c) === 6) dates.push({ date: c, status: 'closed' });
       }
-      const saturday = add(friday, 1);
-      dates.push({ date: friday, status: 'available' }, { date: saturday, status: 'full' });
+      const horizonWeeks = 12;
+      for (let w = 0; w < horizonWeeks; w++) {
+        const fri = add(friday, w * 7);
+        const sat = add(fri, 1);
+        dates.push(
+          { date: fri, status: 'available' },
+          { date: sat, status: w === 0 ? 'full' : 'available' }
+        );
+      }
 
       return {
         ok: true,
         timezone: 'America/Bogota',
         serverDate,
-        horizonWeeks: 1,
+        horizonWeeks,
         cutoff: { weekday: 3, hour: 18 },
         dates
       };

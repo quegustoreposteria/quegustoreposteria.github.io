@@ -50,13 +50,24 @@ function CapacityRepository_countActiveOrdersByDate_(spreadsheet) {
   const counts = {};
   if (lastRow < 2) return counts;
 
-  const rows = sheet.getRange(2, 5, lastRow - 1, 5).getValues();
+  const lastCol = Math.max(11, sheet.getLastColumn());
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  let dateCol = 5;
+  let statusCol = 11;
+
+  headers.forEach(function(header, index) {
+    const label = String(header || '').trim();
+    if (/fecha.*entrega/i.test(label)) dateCol = index + 1;
+    if (/estado/i.test(label)) statusCol = index + 1;
+  });
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, Math.max(dateCol, statusCol)).getValues();
   const canceled = String(APP_CONFIG.canceledStatus || 'cancelado').trim().toLowerCase();
 
   rows.forEach(function(row) {
-    const dateStr = CapacityRepository_normalizeDateValue_(row[0]);
+    const dateStr = CapacityRepository_normalizeDateValue_(row[dateCol - 1]);
     if (!dateStr) return;
-    const status = String(row[4] || '').trim().toLowerCase();
+    const status = String(row[statusCol - 1] || '').trim().toLowerCase();
     if (status === canceled) return;
     counts[dateStr] = (counts[dateStr] || 0) + 1;
   });

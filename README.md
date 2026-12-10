@@ -22,7 +22,7 @@ La app separa la interfaz, las operaciones de negocio y las integraciones:
 - `apps-script/`: código backend para Google Apps Script:
   - `Code.gs`: puntos de entrada JSON (`doGet` / `doPost`) de la Web App.
   - `CatalogService.gs` y `CatalogRepository.gs`: caché breve y lectura del catálogo en Sheets.
-  - `CapacityService.gs` y `CapacityRepository.gs`: reglas de viernes/sábado, corte miércoles 6:00 p. m., horizonte de 1 semana y conteo dinámico de cupos.
+  - `CapacityService.gs` y `CapacityRepository.gs`: reglas de viernes/sábado, corte miércoles 6:00 p. m., horizonte parametrizable (12 semanas por defecto) y conteo dinámico de cupos.
   - `OrderService.gs` y `OrderRepository.gs`: validación del pedido, verificación atómica de cupos bajo `LockService` y persistencia.
   - `OrderAutomation.gs`: correo, Calendar y Tasks; sus fallos no deshacen un pedido guardado.
   - `Config.gs`: nombres de hojas, zona horaria, cupos por defecto y configuración del proyecto.
@@ -44,7 +44,7 @@ La hoja `Capacidad_Logística` parametriza los cupos por fecha mediante una tabl
 | --- | --- | --- |
 | `cupos_por_fecha` | `4` | Máximo de pedidos por cada viernes o sábado (compartidos entre mañana y tarde) |
 
-Las entregas se habilitan únicamente los **viernes y sábados** para el próximo fin de semana abierto (horizonte de **1 semana**), con corte semanal el **miércoles a las 6:00 p. m.** (`America/Bogota`). Cada pedido guardado ocupa un cupo hasta que su estado en `Pedidos` cambie a `Cancelado`, momento en el que se libera automáticamente. Si `cupos_por_fecha` es `0`, todas las fechas aparecen bloqueadas; si falta la fila o tiene un valor inválido, se usa el valor por defecto de `Config.gs` (`4`).
+Las entregas se habilitan únicamente los **viernes y sábados** dentro de un horizonte móvil de **12 semanas** (~3 meses, configurable en `Config.gs`), con corte semanal el **miércoles a las 6:00 p. m.** (`America/Bogota`). Cada pedido guardado ocupa un cupo hasta que su estado en `Pedidos` cambie a `Cancelado`, momento en el que se libera automáticamente. Si `cupos_por_fecha` es `0`, todas las fechas aparecen bloqueadas; si falta la fila o tiene un valor inválido, se usa el valor por defecto de `Config.gs` (`4`).
 
 El servidor vuelve a validar los productos activos y calcula el total desde los precios de Sheets. No toma el total enviado por el navegador como valor definitivo. Los pedidos se guardan bajo un bloqueo para reducir colisiones cuando llegan solicitudes simultáneas.
 
