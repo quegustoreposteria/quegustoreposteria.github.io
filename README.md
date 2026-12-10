@@ -8,7 +8,7 @@ Consulta [docs/design.md](./docs/design.md) para las reglas visuales, tipografí
 
 La app separa la interfaz, las operaciones de negocio y las integraciones:
 
-- `index.html` y `preview.html`: entrada principal para GitHub Pages y vista previa local con datos de muestra.
+- `index.html`, `404.html`, `mantenimiento.html` y `preview.html`: entrada principal para GitHub Pages, página 404/fuera de línea, aviso de mantenimiento de la plataforma de pedidos y vista previa local con datos de muestra.
 - `assets/images/`: isotipo y logotipo de la marca.
 - `src/app.js`: enrutamiento, coordinación de pantallas, disponibilidad de fechas y eventos del navegador.
 - `src/styles/styles.css`: estilos globales de la aplicación.

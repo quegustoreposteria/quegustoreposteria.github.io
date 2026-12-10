@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizeAvailability } from '../src/utils/delivery-schedule.js';
-import { checkoutView, catalogView, emptyCartView } from '../src/ui/views.js';
+import { checkoutView, catalogView, emptyCartView, notFoundView } from '../src/ui/views.js';
 
 const product = {
   id: 'cookie-1',
@@ -65,4 +65,16 @@ test('catalog view filters products while preserving cart summary', () => {
 
 test('empty-cart view includes the shared footer', () => {
   assert.match(emptyCartView(), /@somosquegusto/);
+});
+
+test('not-found view renders animated artisan scene, offline copy and recovery actions', () => {
+  const html = notFoundView(2);
+  assert.match(html, /isotipo-artesano-transparente\.png/);
+  assert.match(html, /qg-artisan-scene__img/);
+  assert.match(html, /Error 404 · Fuera de línea/);
+  assert.match(html, /Ahora mismo estamos fuera de línea/);
+  assert.match(html, /más adelante estaremos de vuelta/i);
+  assert.match(html, /href="#\/"[^>]*>Ir al inicio/);
+  assert.match(html, /id="retry-404"[^>]*>Volver a intentar/);
+  assert.match(html, /@somosquegusto/);
 });

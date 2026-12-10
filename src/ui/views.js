@@ -261,3 +261,34 @@ export function catalogErrorView() {
     <button class="qg-btn qg-btn--primary" id="retry-catalog" type="button">Intentar de nuevo</button>
   </main>`;
 }
+
+export function notFoundView(count = 0) {
+  return `${header(count)}<main class="wrap qg-404">
+    <section class="qg-404__card" aria-labelledby="offline-title">
+      <span class="qg-404__status label" role="status">
+        <span class="qg-404__dot" aria-hidden="true"></span>
+        Error 404 · Fuera de línea
+      </span>
+      <div class="qg-artisan-scene" aria-hidden="true">
+        <div class="qg-artisan-scene__halo"></div>
+        <div class="qg-artisan-scene__orbit"></div>
+        <div class="qg-artisan-scene__steam"><span></span><span></span><span></span></div>
+        <div class="qg-artisan-scene__shadow"></div>
+        <img class="qg-artisan-scene__img" src="./assets/images/isotipo-artesano-transparente.png" alt="">
+        <span class="qg-artisan-scene__mote qg-artisan-scene__mote--one"></span>
+        <span class="qg-artisan-scene__mote qg-artisan-scene__mote--two"></span>
+        <span class="qg-artisan-scene__mote qg-artisan-scene__mote--three"></span>
+      </div>
+      <h1 class="heading-lg brandc qg-404__title" id="offline-title">Ahora mismo estamos fuera de línea</h1>
+      <p class="body-lg qg-404__desc">Nuestro artesano sigue amasando y cuidando el horno detrás de escena. Esta página no está disponible en este momento, pero más adelante estaremos de vuelta con nuestras dulzuras.</p>
+      <p class="qg-404__note body-sm">No te preocupes: si tenías antojos guardados en este navegador, seguirán allí cuando regresemos.</p>
+      <div class="qg-404__actions">
+        <a class="qg-btn qg-btn--primary qg-btn--lg" href="#/">Ir al inicio</a>
+        <button class="qg-btn qg-btn--secondary qg-btn--lg" id="retry-404" type="button">Volver a intentar</button>
+      </div>
+      <p class="qg-404__feedback body-sm" id="retry-feedback" role="status" aria-live="polite"></p>
+      <a class="qg-404__social body-sm" href="https://www.instagram.com/somosquegusto/" target="_blank" rel="noopener noreferrer">${svg('instagram')}<span>Escríbenos en @somosquegusto</span></a>
+    </section>
+    ${footer()}
+  </main>`;
+}

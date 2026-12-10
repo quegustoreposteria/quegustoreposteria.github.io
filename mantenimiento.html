@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#FDF9F2">
+    <link rel="icon" type="image/png" href="/assets/images/isotipo-artesano-transparente.png">
+    <meta name="description" content="La plataforma de pedidos de Qué Gusto · Repostería está en periodo de mantenimiento. Más adelante estaremos de vuelta para atenderte.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Mantenimiento · Qué Gusto · Repostería</title>
+    <link rel="stylesheet" href="/src/styles/styles.css">
+  </head>
+  <body>
+    <div class="qg-surface">
+      <header class="qg-header">
+        <div class="qg-header__inner">
+          <a class="qg-brand" href="/" aria-label="Qué Gusto · Repostería, ir al inicio">
+            <img class="qg-header__logo" src="/assets/images/logo-A-blanco.png" alt="Qué Gusto · Repostería">
+          </a>
+          <div class="qg-header__actions">
+            <a class="qg-cartbtn" href="https://www.instagram.com/somosquegusto/" target="_blank" rel="noopener noreferrer" aria-label="Ir a Instagram de Qué Gusto">
+              <span>@somosquegusto</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="wrap qg-404">
+        <section class="qg-404__card" aria-labelledby="maintenance-title">
+          <span class="qg-404__status label" role="status">
+            <span class="qg-404__dot" aria-hidden="true"></span>
+            Mantenimiento · Plataforma de pedidos en pausa
+          </span>
+
+          <div class="qg-artisan-scene" aria-hidden="true">
+            <div class="qg-artisan-scene__halo"></div>
+            <div class="qg-artisan-scene__orbit"></div>
+            <div class="qg-artisan-scene__steam">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="qg-artisan-scene__shadow"></div>
+            <img class="qg-artisan-scene__img" src="/assets/images/isotipo-artesano-transparente.png" alt="">
+            <span class="qg-artisan-scene__mote qg-artisan-scene__mote--one"></span>
+            <span class="qg-artisan-scene__mote qg-artisan-scene__mote--two"></span>
+            <span class="qg-artisan-scene__mote qg-artisan-scene__mote--three"></span>
+          </div>
+
+          <h1 class="heading-lg brandc qg-404__title" id="maintenance-title">Estamos en mantenimiento para atenderte mejor</h1>
+          <p class="body-lg qg-404__desc">Nuestro artesano está ajustando la plataforma de pedidos tras bambalinas para cuidar cada detalle. En este momento estamos fuera de línea, pero más adelante estaremos de vuelta con nuestras dulzuras, sin afán.</p>
+          <p class="qg-404__note body-sm">No te preocupes: los antojos que hayas guardado en este navegador siguen a salvo. Mientras volvemos, también podemos atender tus dudas por Instagram.</p>
+
+          <div class="qg-404__actions">
+            <button class="qg-btn qg-btn--primary qg-btn--lg" id="retry-maintenance" type="button">Volver a intentar</button>
+            <a class="qg-btn qg-btn--secondary qg-btn--lg" href="/">Ir al inicio</a>
+          </div>
+
+          <p class="qg-404__feedback body-sm" id="retry-feedback" role="status" aria-live="polite"></p>
+
+          <a class="qg-404__social body-sm" href="https://www.instagram.com/somosquegusto/" target="_blank" rel="noopener noreferrer">
+            <svg class="qg-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5"/>
+              <circle cx="12" cy="12" r="4"/>
+              <circle cx="17.5" cy="6.5" r=".5"/>
+            </svg>
+            <span>Escríbenos en @somosquegusto</span>
+          </a>
+        </section>
+
+        <footer class="qg-footer">
+          <span>Qué Gusto · Repostería</span>
+          <a class="qg-footer__instagram" href="https://www.instagram.com/somosquegusto/" target="_blank" rel="noopener noreferrer">
+            <svg class="qg-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5"/>
+              <circle cx="12" cy="12" r="4"/>
+              <circle cx="17.5" cy="6.5" r=".5"/>
+            </svg>
+            <span>@somosquegusto</span>
+          </a>
+          <span>Ábrelo con gusto, disfrútalo sin afán.</span>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const retryButton = document.getElementById('retry-maintenance');
+        const feedback = document.getElementById('retry-feedback');
+        if (!retryButton) return;
+
+        retryButton.addEventListener('click', function () {
+          retryButton.disabled = true;
+          retryButton.textContent = 'Revisando plataforma…';
+          if (feedback) {
+            feedback.textContent = 'Revisando si ya terminamos el mantenimiento…';
+          }
+          const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 320;
+          window.setTimeout(function () {
+            window.location.reload();
+          }, delay);
+        });
+      })();
+    </script>
+  </body>
+</html>

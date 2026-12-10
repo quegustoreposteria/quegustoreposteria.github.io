@@ -10,6 +10,7 @@ import {
   emptyCartView,
   landingView,
   loadingView,
+  notFoundView,
   svg,
   thanksView
 } from './ui/views.js';
@@ -431,6 +432,29 @@ function viewThanks() {
   $app.innerHTML = thanksView(lastOrder, cartStore.count());
 }
 
+function viewNotFound() {
+  $app.innerHTML = notFoundView(cartStore.count());
+  const retryButton = document.getElementById('retry-404');
+  const feedback = document.getElementById('retry-feedback');
+  if (retryButton) {
+    retryButton.addEventListener('click', () => {
+      retryButton.disabled = true;
+      retryButton.textContent = 'Revisando conexión…';
+      if (feedback) {
+        feedback.textContent = 'Revisando si ya estamos de vuelta…';
+      }
+      const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 320;
+      window.setTimeout(() => {
+        if (!catalogLoaded) {
+          location.hash = '#/';
+        } else {
+          window.location.reload();
+        }
+      }, delay);
+    }, { once: true });
+  }
+}
+
 async function loadCatalog() {
   if (catalogLoaded) return;
   if (!catalogLoadPromise) {
@@ -451,6 +475,19 @@ async function render(options = {}) {
   const renderId = ++renderToken;
   let route = location.hash.replace(/^#/, '') || '/';
   if (options.scroll !== false) window.scrollTo(0, 0);
+
+  const knownRoutes = new Set(['/', '/productos', '/pedido', '/gracias']);
+  if (!knownRoutes.has(route)) {
+    viewNotFound();
+    if (options.focus) {
+      requestAnimationFrame(() => {
+        const heading = $app.querySelector('h1');
+        if (heading) heading.setAttribute('tabindex', '-1');
+        heading?.focus();
+      });
+    }
+    return;
+  }
 
   if (!catalogLoaded) {
     const isLanding = route === '/';
@@ -476,12 +513,14 @@ async function render(options = {}) {
 
   if (route === '/') {
     viewLanding();
+  } else if (route === '/productos') {
+    viewCatalog();
   } else if (route === '/pedido') {
     viewCart();
   } else if (route === '/gracias') {
     viewThanks();
   } else {
-    viewCatalog();
+    viewNotFound();
   }
   if (options.focus) {
     requestAnimationFrame(() => {
