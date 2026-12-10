@@ -37,3 +37,29 @@ test('sends an order as JSON and surfaces HTTP failures', async () => {
   });
   await assert.rejects(failingApi.getCatalog(), /Error HTTP 503/);
 });
+
+test('loads delivery availability and validates response shape', async () => {
+  const calls = [];
+  const sample = {
+    ok: true,
+    serverDate: '2026-12-09',
+    dates: [{ date: '2026-12-18', status: 'available' }]
+  };
+  const api = createApiClient({
+    endpoint: 'https://example.test/exec',
+    fetcher: async (...args) => {
+      calls.push(args);
+      return new Response(JSON.stringify(sample), { status: 200 });
+    }
+  });
+
+  assert.deepEqual(await api.getAvailability(), sample);
+  assert.equal(calls[0][0], 'https://example.test/exec?accion=disponibilidad');
+  assert.equal(calls[0][1].method, 'GET');
+
+  const incompatibleApi = createApiClient({
+    endpoint: 'https://example.test/exec',
+    fetcher: async () => new Response(JSON.stringify([]), { status: 200 })
+  });
+  await assert.rejects(incompatibleApi.getAvailability(), /No pudimos consultar las fechas disponibles/);
+});

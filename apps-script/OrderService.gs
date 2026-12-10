@@ -3,7 +3,9 @@ function OrderService_process_(payloadJSON) {
   try {
     order = OrderService_prepare_(JSON.parse(payloadJSON));
   } catch (error) {
-    return { status: 'error', message: error.message || 'La solicitud no tiene un formato válido.' };
+    const response = { status: 'error', message: error.message || 'La solicitud no tiene un formato válido.' };
+    if (error && error.code) response.code = error.code;
+    return response;
   }
 
   let savedOrder;
@@ -11,7 +13,9 @@ function OrderService_process_(payloadJSON) {
     savedOrder = OrderRepository_save_(order);
   } catch (error) {
     Logger.log('No se pudo guardar el pedido: ' + error.toString());
-    return { status: 'error', message: error.message || 'No pudimos guardar tu pedido.' };
+    const response = { status: 'error', message: error.message || 'No pudimos guardar tu pedido.' };
+    if (error && error.code) response.code = error.code;
+    return response;
   }
 
   const warnings = savedOrder.warnings.slice();
@@ -61,8 +65,7 @@ function OrderService_prepare_(payload) {
   if (Utilities.formatDate(date, APP_CONFIG.timeZone, 'yyyy-MM-dd') !== fechaEntrega) {
     throw new Error('Elige una fecha de entrega válida.');
   }
-  const today = Utilities.formatDate(new Date(), APP_CONFIG.timeZone, 'yyyy-MM-dd');
-  if (fechaEntrega < today) throw new Error('La fecha de entrega no puede estar en el pasado.');
+  CapacityService_validateRequestedDate_(fechaEntrega);
   if (!['Mañana', 'Tarde'].includes(franja)) {
     throw new Error('Elige una franja horaria válida.');
   }

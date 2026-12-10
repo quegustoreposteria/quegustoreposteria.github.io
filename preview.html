@@ -107,19 +107,81 @@
       }
     ];
 
+    function buildPreviewAvailability() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Bogota',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      const serverDate = `${values.year}-${values.month}-${values.day}`;
+
+      const parse = (iso) => new Date(`${iso}T12:00:00Z`);
+      const format = (d) => d.toISOString().slice(0, 10);
+      const add = (iso, days) => {
+        const d = parse(iso);
+        d.setUTCDate(d.getUTCDate() + days);
+        return format(d);
+      };
+      const dow = (iso) => parse(iso).getUTCDay();
+      const cutoffPassed = (iso) => {
+        const back = (dow(iso) - 3 + 7) % 7;
+        return Date.now() >= Date.parse(`${add(iso, -back)}T18:00:00-05:00`);
+      };
+
+      let friday = add(serverDate, (5 - dow(serverDate) + 7) % 7);
+      while (cutoffPassed(friday)) {
+        friday = add(friday, 7);
+      }
+      const dates = [];
+      for (let c = serverDate; c < friday; c = add(c, 1)) {
+        if (dow(c) === 5 || dow(c) === 6) dates.push({ date: c, status: 'closed' });
+      }
+      const saturday = add(friday, 1);
+      dates.push({ date: friday, status: 'available' }, { date: saturday, status: 'full' });
+
+      return {
+        ok: true,
+        timezone: 'America/Bogota',
+        serverDate,
+        horizonWeeks: 1,
+        cutoff: { weekday: 3, hour: 18 },
+        dates
+      };
+    }
+
     const realFetch = window.fetch.bind(window);
     window.fetch = async (url, options = {}) => {
       if (String(url).includes('script.google.com')) {
         if (options.method === 'POST') {
           const payload = JSON.parse(options.body || '{}');
+          const availability = buildPreviewAvailability();
+          const chosen = payload.datos && payload.datos.fechaEntrega;
+          const match = availability.dates.find((entry) => entry.date === chosen);
+          if (!match || match.status !== 'available') {
+            return new Response(JSON.stringify({
+              status: 'error',
+              code: match && match.status === 'full' ? 'DATE_FULL' : 'CUTOFF_PASSED',
+              message: match && match.status === 'full'
+                ? 'Esta fecha ya completó sus cupos. Elige otra fecha disponible en el calendario.'
+                : 'El tiempo para pedir para esta fecha cerró el miércoles a las 6:00 p. m. Elige el próximo fin de semana.'
+            }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+          }
           return new Response(JSON.stringify({
             status: 'success',
             orderId: 'QG-DEMO-0001',
-            fecha: payload.datos && payload.datos.fechaEntrega,
+            fecha: chosen,
             avisos: []
           }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         await new Promise((resolve) => window.setTimeout(resolve, 100));
+        if (String(url).includes('accion=disponibilidad')) {
+          return new Response(JSON.stringify(buildPreviewAvailability()), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
         return new Response(JSON.stringify(sampleProducts), {
           status: 200,
           headers: { 'Content-Type': 'application/json' }

@@ -1,6 +1,8 @@
 import { createApiClient } from './services/api.js';
 import { createCartStore } from './state/cart-store.js';
+import { normalizeAvailability, shiftMonth } from './utils/delivery-schedule.js';
 import { esc, hoy, safeImageUrl } from './utils/format.js';
+import { deliveryCalendarView } from './ui/delivery-calendar.js';
 import {
   catalogErrorView,
   catalogView,
@@ -31,6 +33,15 @@ let landingPhoto = null;
 const unavailableLandingPhotos = new Set();
 let filter = 'todo';
 let lastOrder = null;
+const AVAILABILITY_ERROR_CODES = new Set([
+  'DATE_FULL',
+  'CUTOFF_PASSED',
+  'DATE_OUT_OF_RANGE',
+  'DATE_NOT_ALLOWED'
+]);
+let availabilityState = { status: 'idle', data: null, error: '' };
+let availabilityLoadPromise = null;
+let calendarViewMonth = null;
 let formDraft = {
   name: '',
   contact: '',
@@ -175,6 +186,93 @@ function syncDeliveryFields() {
   addressRequired.hidden = !isHomeDelivery;
 }
 
+function bindCalendarEvents() {
+  const host = document.getElementById('qg-calendar-host');
+  if (!host) return;
+
+  host.querySelectorAll('[data-cal-date]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dateStr = button.dataset.calDate;
+      formDraft = { ...formDraft, delivery_date: dateStr };
+      const dateGroup = document.getElementById('g-date');
+      if (dateGroup) dateGroup.dataset.invalid = 'false';
+      refreshCalendarDom({ restoreFocusSelector: `[data-cal-date="${dateStr}"]` });
+    });
+  });
+
+  host.querySelectorAll('[data-cal-nav]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!calendarViewMonth || availabilityState.status !== 'ready') return;
+      const nav = button.dataset.calNav;
+      calendarViewMonth = shiftMonth(calendarViewMonth, nav === 'prev' ? -1 : 1);
+      refreshCalendarDom({ restoreFocusSelector: `[data-cal-nav="${nav}"]` });
+    });
+  });
+
+  const retryBtn = host.querySelector('[data-cal-retry]');
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => loadAvailability({ force: true }));
+  }
+}
+
+function refreshCalendarDom({ restoreFocusSelector } = {}) {
+  const host = document.getElementById('qg-calendar-host');
+  if (!host) return;
+  host.innerHTML = deliveryCalendarView({
+    availability: availabilityState,
+    selectedDate: formDraft.delivery_date,
+    viewMonth: calendarViewMonth
+  });
+  bindCalendarEvents();
+  if (restoreFocusSelector) {
+    const target = host.querySelector(restoreFocusSelector);
+    if (target && !target.disabled) {
+      target.focus();
+    } else {
+      const fallback = host.querySelector('[data-cal-date]:not([disabled]), .qg-cal__nav:not([disabled])');
+      fallback?.focus();
+    }
+  }
+}
+
+async function loadAvailability({ force = false } = {}) {
+  if (!force && availabilityState.status === 'ready') return;
+  if (availabilityLoadPromise && !force) return availabilityLoadPromise;
+
+  availabilityState = { status: 'loading', data: null, error: '' };
+  refreshCalendarDom();
+
+  const requestPromise = api.getAvailability()
+    .then((payload) => {
+      const normalized = normalizeAvailability(payload);
+      availabilityState = { status: 'ready', data: normalized, error: '' };
+      if (
+        formDraft.delivery_date &&
+        normalized.statusByDate.get(formDraft.delivery_date) !== 'available'
+      ) {
+        formDraft = { ...formDraft, delivery_date: '' };
+      }
+      calendarViewMonth = normalized.initialMonth;
+    })
+    .catch((error) => {
+      console.error('Error al consultar disponibilidad:', error);
+      availabilityState = {
+        status: 'error',
+        data: null,
+        error: error && error.message ? error.message : 'No pudimos consultar las fechas disponibles.'
+      };
+    })
+    .finally(() => {
+      if (availabilityLoadPromise === requestPromise) {
+        availabilityLoadPromise = null;
+      }
+      refreshCalendarDom();
+    });
+
+  availabilityLoadPromise = requestPromise;
+  return requestPromise;
+}
+
 function viewCart() {
   const items = cartStore.entries()
     .map(([id, quantity]) => ({
@@ -193,10 +291,16 @@ function viewCart() {
     items,
     draft: { ...formDraft, minDate: hoy() },
     count: cartStore.count(),
-    total
+    total,
+    availability: availabilityState,
+    viewMonth: calendarViewMonth
   });
 
   bindCart();
+  bindCalendarEvents();
+  if (availabilityState.status === 'idle' || availabilityState.status === 'error') {
+    loadAvailability();
+  }
   const form = document.getElementById('order-form');
   syncDeliveryFields();
   form.addEventListener('input', () => {
@@ -216,10 +320,13 @@ function viewCart() {
 async function submitOrder(form, items, total) {
   formDraft = Object.fromEntries(new FormData(form));
   const isHomeDelivery = formDraft.metodoEntrega === 'Domicilio';
+  const isDateAvailable = availabilityState.status === 'ready' &&
+    Boolean(formDraft.delivery_date) &&
+    availabilityState.data.statusByDate.get(formDraft.delivery_date) === 'available';
   const invalid = {
     name: formDraft.name.trim().length < 2,
     contact: formDraft.contact.trim().length < 5,
-    date: !formDraft.delivery_date || formDraft.delivery_date < hoy(),
+    date: !isDateAvailable,
     address: isHomeDelivery && formDraft.direccion.trim().length < 5
   };
 
@@ -227,13 +334,16 @@ async function submitOrder(form, items, total) {
     const group = document.getElementById(`g-${field}`);
     if (group) {
       group.dataset.invalid = String(isInvalid);
-      const input = group.querySelector('input');
+      const input = group.querySelector('input:not([type="hidden"])');
       if (input) input.setAttribute('aria-invalid', String(isInvalid));
     }
   }
   if (Object.values(invalid).some(Boolean)) {
     const firstInvalid = Object.keys(invalid).find((field) => invalid[field]);
-    document.querySelector(`#g-${firstInvalid} input`).focus();
+    const focusTarget = document.querySelector(
+      `#g-${firstInvalid} input:not([type="hidden"]), #g-${firstInvalid} select, #g-${firstInvalid} textarea, #g-${firstInvalid} button:not([disabled])`
+    );
+    focusTarget?.focus();
     return;
   }
 
@@ -274,6 +384,8 @@ async function submitOrder(form, items, total) {
         avisos: Array.isArray(response.avisos) ? response.avisos : []
       };
       cartStore.clear();
+      availabilityState = { status: 'idle', data: null, error: '' };
+      calendarViewMonth = null;
       formDraft = {
         name: '',
         contact: '',
@@ -289,6 +401,12 @@ async function submitOrder(form, items, total) {
 
     button.disabled = false;
     button.textContent = 'Enviar solicitud de pedido';
+    if (response && AVAILABILITY_ERROR_CODES.has(response.code)) {
+      formDraft = { ...formDraft, delivery_date: '' };
+      const dateGroup = document.getElementById('g-date');
+      if (dateGroup) dateGroup.dataset.invalid = 'true';
+      loadAvailability({ force: true });
+    }
     showOrderError(errorBox, response && response.message
       ? response.message
       : 'No pudimos registrar tu solicitud. Intenta de nuevo.');

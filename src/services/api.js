@@ -21,6 +21,18 @@ export function createApiClient({
     throw new Error(data && data.error ? data.error : 'El catálogo no tiene un formato válido.');
   }
 
+  async function getAvailability() {
+    const url = new URL(endpoint);
+    url.searchParams.set('accion', 'disponibilidad');
+    const data = await request(url.toString(), {
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'follow'
+    });
+    if (data && data.ok === true && Array.isArray(data.dates)) return data;
+    throw new Error(data && data.error ? data.error : 'No pudimos consultar las fechas disponibles.');
+  }
+
   async function createOrder(payload) {
     return request(endpoint, {
       method: 'POST',
@@ -31,5 +43,5 @@ export function createApiClient({
     });
   }
 
-  return { getCatalog, createOrder };
+  return { getCatalog, getAvailability, createOrder };
 }
