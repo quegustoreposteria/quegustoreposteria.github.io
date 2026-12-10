@@ -10,6 +10,8 @@ function OrderRepository_save_(order) {
       throw new Error('No se encontraron las hojas Pedidos y Detalle_Pedidos.');
     }
 
+    CapacityService_assertSlotAvailable_(spreadsheet, order.fechaEntrega);
+
     const deliveryHeaders = ordersSheet.getRange(1, 11, 1, 2).getValues()[0];
     if (!deliveryHeaders[0]) ordersSheet.getRange(1, 11).setValue('Método de entrega');
     if (!deliveryHeaders[1]) ordersSheet.getRange(1, 12).setValue('Dirección de entrega');

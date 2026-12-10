@@ -4,9 +4,16 @@ const APP_CONFIG = Object.freeze({
   adminEmail: 'quegustoreposteria@gmail.com',
   timeZone: 'America/Bogota',
   catalogCacheSeconds: 60,
+  defaultDailyQuota: 4,
+  bookingHorizonWeeks: 1,
+  cutoffDayOfWeek: 3,
+  cutoffHour: 18,
+  allowedDeliveryDays: Object.freeze([5, 6]),
+  canceledStatus: 'cancelado',
   sheets: Object.freeze({
     products: 'Productos',
     orders: 'Pedidos',
-    orderDetails: 'Detalle_Pedidos'
+    orderDetails: 'Detalle_Pedidos',
+    capacity: 'Capacidad_Logística'
   })
 });

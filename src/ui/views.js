@@ -1,4 +1,5 @@
 import { cop, esc, fecha, safeImageUrl } from '../utils/format.js';
+import { deliveryCalendarView } from './delivery-calendar.js';
 
 const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -158,7 +159,7 @@ export function emptyCartView() {
   </main>`;
 }
 
-export function checkoutView({ items, draft, count, total }) {
+export function checkoutView({ items, draft, count, total, availability = { status: 'loading' }, viewMonth = null }) {
   const lines = items.map(({ product, quantity }) => `<div class="qg-cart__line">
     <div style="min-width:0"><h2 class="qg-cart__name body-strong">${esc(product.nombre)}</h2><p class="qg-cart__meta body-sm">${esc(product.categoria || 'Dulzuras')} · ${cop(product.precio)} c/u</p></div>
     <span class="qg-price qg-cart__line-total price">${cop(Number(product.precio) * quantity)}</span>
@@ -195,8 +196,8 @@ export function checkoutView({ items, draft, count, total }) {
       </div>
       <div class="qg-field" id="g-name"><label class="qg-field__label label" for="f-name">¿Cómo te llamas? <span class="qg-required" aria-hidden="true">*</span></label><input id="f-name" name="name" class="qg-input body" autocomplete="name" placeholder="Ej. Laura Gómez" value="${esc(draft.name)}" aria-describedby="name-error" required>${errMsg('Escribe tu nombre.', 'name-error')}</div>
       <div class="qg-field" id="g-contact"><label class="qg-field__label label" for="f-contact">Tu WhatsApp <span class="qg-required" aria-hidden="true">*</span></label><input id="f-contact" name="contact" class="qg-input body" inputmode="tel" autocomplete="tel" placeholder="Ej. 300 123 4567" value="${esc(draft.contact)}" aria-describedby="contact-hint contact-error" required><p class="qg-field__hint body-sm" id="contact-hint">Te escribiremos para confirmar.</p>${errMsg('Déjanos un WhatsApp.', 'contact-error')}</div>
-      <div class="qg-field" id="g-date"><label class="qg-field__label label" for="f-date">¿Para qué fecha? <span class="qg-required" aria-hidden="true">*</span></label><input id="f-date" name="delivery_date" type="date" min="${esc(draft.minDate)}" class="qg-input body" value="${esc(draft.delivery_date)}" aria-describedby="date-error" required>${errMsg('Elige una fecha válida.', 'date-error')}</div>
-      <div class="qg-field" id="g-franja">
+      <div class="qg-field qg-field--full" id="g-date"><span class="qg-field__label label" id="date-label">¿Para qué fecha? <span class="qg-required" aria-hidden="true">*</span></span><div id="qg-calendar-host">${deliveryCalendarView({ availability, selectedDate: draft.delivery_date, viewMonth })}</div>${errMsg('Elige una fecha disponible en el calendario.', 'date-error')}</div>
+      <div class="qg-field qg-field--full" id="g-franja">
         <label class="qg-field__label label" for="f-franja">¿En qué momento del día? <span class="qg-required" aria-hidden="true">*</span></label>
         <select id="f-franja" name="franja" class="qg-select body" required>
           <option value="Mañana" ${draft.franja === 'Mañana' ? 'selected' : ''}>En la mañana (9:00 a. m. – 12:00 p. m.)</option>
@@ -258,5 +259,36 @@ export function catalogErrorView() {
     <h1 class="heading-md brandc">No pudimos traer las dulzuras</h1>
     <p>Revisa tu conexión e inténtalo de nuevo.</p>
     <button class="qg-btn qg-btn--primary" id="retry-catalog" type="button">Intentar de nuevo</button>
+  </main>`;
+}
+
+export function notFoundView(count = 0) {
+  return `${header(count)}<main class="wrap qg-404">
+    <section class="qg-404__card" aria-labelledby="offline-title">
+      <span class="qg-404__status label" role="status">
+        <span class="qg-404__dot" aria-hidden="true"></span>
+        Error 404 · Fuera de línea
+      </span>
+      <div class="qg-artisan-scene" aria-hidden="true">
+        <div class="qg-artisan-scene__halo"></div>
+        <div class="qg-artisan-scene__orbit"></div>
+        <div class="qg-artisan-scene__steam"><span></span><span></span><span></span></div>
+        <div class="qg-artisan-scene__shadow"></div>
+        <img class="qg-artisan-scene__img" src="./assets/images/isotipo-artesano-transparente.png" alt="">
+        <span class="qg-artisan-scene__mote qg-artisan-scene__mote--one"></span>
+        <span class="qg-artisan-scene__mote qg-artisan-scene__mote--two"></span>
+        <span class="qg-artisan-scene__mote qg-artisan-scene__mote--three"></span>
+      </div>
+      <h1 class="heading-lg brandc qg-404__title" id="offline-title">Ahora mismo estamos fuera de línea</h1>
+      <p class="body-lg qg-404__desc">Nuestro artesano sigue amasando y cuidando el horno detrás de escena. Esta página no está disponible en este momento, pero más adelante estaremos de vuelta con nuestras dulzuras.</p>
+      <p class="qg-404__note body-sm">No te preocupes: si tenías antojos guardados en este navegador, seguirán allí cuando regresemos.</p>
+      <div class="qg-404__actions">
+        <a class="qg-btn qg-btn--primary qg-btn--lg" href="#/">Ir al inicio</a>
+        <button class="qg-btn qg-btn--secondary qg-btn--lg" id="retry-404" type="button">Volver a intentar</button>
+      </div>
+      <p class="qg-404__feedback body-sm" id="retry-feedback" role="status" aria-live="polite"></p>
+      <a class="qg-404__social body-sm" href="https://www.instagram.com/somosquegusto/" target="_blank" rel="noopener noreferrer">${svg('instagram')}<span>Escríbenos en @somosquegusto</span></a>
+    </section>
+    ${footer()}
   </main>`;
 }
