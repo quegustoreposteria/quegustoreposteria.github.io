@@ -191,5 +191,5 @@ La tienda es de consulta y solicitud de pedidos. La administración del catálog
 - Mantener colores y medidas como variables CSS en `src/styles/styles.css`.
 - Mantener el contenido visible independiente de los nombres internos de columnas de Sheets.
 - Usar `index.html` como punto de entrada; `src/app.js` y `src/ui/views.js` contienen la interfaz dinámica.
-- La hoja `Capacidad_Logística` parametriza el límite global de cupos por fecha (`cupos_por_fecha`, inicialmente `4`) para viernes y sábados con corte los miércoles a las 6:00 p. m.; la interfaz muestra únicamente si una fecha está disponible o sin cupos, sin exponer conteos numéricos que generen urgencia artificial.
+- La hoja `Capacidad_Logística` parametriza el límite global de cupos por fecha (`cupos_por_fecha`, inicialmente `4`) para viernes y sábados con corte los miércoles a las 6:00 p. m.; al seleccionar una fecha se muestra el panel **«Separa tu cupo de horneo»** con los cupos disponibles frente al máximo configurado de forma informativa y calmada (sin mensajes de presión artificial), dejando visibles y deshabilitados los cupos ya separados.
 - Antes de cambiar el diseño, verificar móvil, teclado, lector de pantalla, catálogo vacío, imágenes ausentes, carrito vacío, errores de red y confirmación de solicitud.

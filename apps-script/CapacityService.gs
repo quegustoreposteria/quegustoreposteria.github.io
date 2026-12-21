@@ -98,13 +98,24 @@ function CapacityService_getAvailability_(nowDate) {
 
   const dates = [];
   windowInfo.closedDates.forEach(function(dateStr) {
-    dates.push({ date: dateStr, status: 'closed' });
-  });
-  windowInfo.openDates.forEach(function(dateStr) {
     const used = counts[dateStr] || 0;
     dates.push({
       date: dateStr,
-      status: used < quota ? 'available' : 'full'
+      status: 'closed',
+      quota: quota,
+      used: Math.min(quota, used),
+      available: 0
+    });
+  });
+  windowInfo.openDates.forEach(function(dateStr) {
+    const used = counts[dateStr] || 0;
+    const available = Math.max(0, quota - used);
+    dates.push({
+      date: dateStr,
+      status: available > 0 ? 'available' : 'full',
+      quota: quota,
+      used: used,
+      available: available
     });
   });
 
@@ -113,6 +124,7 @@ function CapacityService_getAvailability_(nowDate) {
     timezone: APP_CONFIG.timeZone,
     serverDate: windowInfo.serverDate,
     horizonWeeks: APP_CONFIG.bookingHorizonWeeks,
+    quota: quota,
     cutoff: {
       weekday: APP_CONFIG.cutoffDayOfWeek,
       hour: APP_CONFIG.cutoffHour

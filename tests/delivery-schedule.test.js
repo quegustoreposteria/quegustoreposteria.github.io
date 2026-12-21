@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildBakingSlots,
   buildMonthGrid,
   computeDeliveryWindow,
   isCutoffPassed,
@@ -97,14 +98,15 @@ test('computes rolling window across cutoff, weekend, year change and future wee
   );
 });
 
-test('normalizes availability payload and sets initial month to first available date', () => {
+test('normalizes availability payload with quota details and builds baking slots', () => {
   const normalized = normalizeAvailability({
     ok: true,
     serverDate: '2026-12-30',
+    quota: 4,
     dates: [
-      { date: '2027-01-01', status: 'closed' },
-      { date: '2027-01-02', status: 'full' },
-      { date: '2027-01-08', status: 'available' }
+      { date: '2027-01-01', status: 'closed', quota: 4, used: 0, available: 0 },
+      { date: '2027-01-02', status: 'full', quota: 4, used: 4, available: 0 },
+      { date: '2027-01-08', status: 'available', quota: 4, used: 2, available: 2 }
     ]
   });
 
@@ -112,7 +114,26 @@ test('normalizes availability payload and sets initial month to first available 
   assert.deepEqual(normalized.minMonth, { year: 2026, month: 12 });
   assert.deepEqual(normalized.maxMonth, { year: 2027, month: 1 });
   assert.deepEqual(normalized.initialMonth, { year: 2027, month: 1 });
+  assert.equal(normalized.defaultQuota, 4);
   assert.equal(normalized.statusByDate.get('2027-01-02'), 'full');
+  assert.deepEqual(normalized.detailsByDate.get('2027-01-08'), {
+    date: '2027-01-08',
+    status: 'available',
+    quota: 4,
+    used: 2,
+    available: 2
+  });
+
+  const slots = buildBakingSlots(normalized.detailsByDate.get('2027-01-08'));
+  assert.equal(slots.length, 4);
+  assert.deepEqual(slots.map((slot) => slot.reserved), [true, true, false, false]);
+  assert.deepEqual(slots.map((slot) => slot.label), ['Cupo 1', 'Cupo 2', 'Cupo 3', 'Cupo 4']);
+
+  assert.deepEqual(buildBakingSlots(normalized.detailsByDate.get('2027-01-02')), []);
+  assert.deepEqual(
+    buildBakingSlots({ date: '2027-01-09', status: 'available', quota: null, used: 0, available: null }),
+    [{ index: 1, label: 'Cupo disponible', reserved: false }]
+  );
 });
 
 test('builds Monday-first calendar grid with full 7-day rows', () => {

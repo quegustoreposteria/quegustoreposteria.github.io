@@ -1,6 +1,6 @@
 import { createApiClient } from './services/api.js';
 import { createCartStore } from './state/cart-store.js';
-import { normalizeAvailability, shiftMonth } from './utils/delivery-schedule.js';
+import { buildBakingSlots, normalizeAvailability, shiftMonth } from './utils/delivery-schedule.js';
 import { esc, hoy, safeImageUrl } from './utils/format.js';
 import { deliveryCalendarView } from './ui/delivery-calendar.js';
 import {
@@ -47,6 +47,7 @@ let formDraft = {
   name: '',
   contact: '',
   delivery_date: '',
+  baking_slot: '',
   franja: 'Mañana',
   metodoEntrega: 'Domicilio',
   direccion: '',
@@ -190,6 +191,13 @@ function syncDeliveryFields() {
   addressRequired.hidden = !isHomeDelivery;
 }
 
+function isSelectedSlotValid(dateStr, slotValue) {
+  if (availabilityState.status !== 'ready' || !dateStr || !slotValue) return false;
+  const detail = availabilityState.data.detailsByDate?.get(dateStr);
+  const slots = buildBakingSlots(detail);
+  return slots.some((slot) => !slot.reserved && String(slot.index) === String(slotValue));
+}
+
 function bindCalendarEvents() {
   const host = document.getElementById('qg-calendar-host');
   if (!host) return;
@@ -197,10 +205,25 @@ function bindCalendarEvents() {
   host.querySelectorAll('[data-cal-date]').forEach((button) => {
     button.addEventListener('click', () => {
       const dateStr = button.dataset.calDate;
-      formDraft = { ...formDraft, delivery_date: dateStr };
+      const dateChanged = formDraft.delivery_date !== dateStr;
+      formDraft = {
+        ...formDraft,
+        delivery_date: dateStr,
+        baking_slot: dateChanged ? '' : formDraft.baking_slot
+      };
       const dateGroup = document.getElementById('g-date');
       if (dateGroup) dateGroup.dataset.invalid = 'false';
       refreshCalendarDom({ restoreFocusSelector: `[data-cal-date="${dateStr}"]` });
+    });
+  });
+
+  host.querySelectorAll('[data-cal-slot]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const slotValue = button.dataset.calSlot;
+      formDraft = { ...formDraft, baking_slot: slotValue };
+      const dateGroup = document.getElementById('g-date');
+      if (dateGroup) dateGroup.dataset.invalid = 'false';
+      refreshCalendarDom({ restoreFocusSelector: `[data-cal-slot="${slotValue}"]` });
     });
   });
 
@@ -225,6 +248,7 @@ function refreshCalendarDom({ restoreFocusSelector } = {}) {
   host.innerHTML = deliveryCalendarView({
     availability: availabilityState,
     selectedDate: formDraft.delivery_date,
+    selectedSlot: formDraft.baking_slot,
     viewMonth: calendarViewMonth
   });
   bindCalendarEvents();
@@ -233,7 +257,7 @@ function refreshCalendarDom({ restoreFocusSelector } = {}) {
     if (target && !target.disabled) {
       target.focus();
     } else {
-      const fallback = host.querySelector('[data-cal-date]:not([disabled]), .qg-cal__nav:not([disabled])');
+      const fallback = host.querySelector('[data-cal-slot]:not([disabled]), [data-cal-date]:not([disabled]), .qg-cal__nav:not([disabled])');
       fallback?.focus();
     }
   }
@@ -254,7 +278,13 @@ async function loadAvailability({ force = false } = {}) {
         formDraft.delivery_date &&
         normalized.statusByDate.get(formDraft.delivery_date) !== 'available'
       ) {
-        formDraft = { ...formDraft, delivery_date: '' };
+        formDraft = { ...formDraft, delivery_date: '', baking_slot: '' };
+      } else if (
+        formDraft.delivery_date &&
+        formDraft.baking_slot &&
+        !isSelectedSlotValid(formDraft.delivery_date, formDraft.baking_slot)
+      ) {
+        formDraft = { ...formDraft, baking_slot: '' };
       }
       calendarViewMonth = normalized.initialMonth;
     })
@@ -327,10 +357,11 @@ async function submitOrder(form, items, total) {
   const isDateAvailable = availabilityState.status === 'ready' &&
     Boolean(formDraft.delivery_date) &&
     availabilityState.data.statusByDate.get(formDraft.delivery_date) === 'available';
+  const isSlotValid = isDateAvailable && isSelectedSlotValid(formDraft.delivery_date, formDraft.baking_slot);
   const invalid = {
     name: formDraft.name.trim().length < 2,
     contact: formDraft.contact.trim().length < 5,
-    date: !isDateAvailable,
+    date: !isDateAvailable || !isSlotValid,
     address: isHomeDelivery && formDraft.direccion.trim().length < 5
   };
 
@@ -344,6 +375,10 @@ async function submitOrder(form, items, total) {
   }
   if (Object.values(invalid).some(Boolean)) {
     const firstInvalid = Object.keys(invalid).find((field) => invalid[field]);
+    if (firstInvalid === 'date' && isDateAvailable) {
+      document.querySelector('#g-date [data-cal-slot]:not([disabled])')?.focus();
+      return;
+    }
     const focusTarget = document.querySelector(
       `#g-${firstInvalid} input:not([type="hidden"]), #g-${firstInvalid} select, #g-${firstInvalid} textarea, #g-${firstInvalid} button:not([disabled])`
     );
@@ -394,6 +429,7 @@ async function submitOrder(form, items, total) {
         name: '',
         contact: '',
         delivery_date: '',
+        baking_slot: '',
         franja: 'Mañana',
         metodoEntrega: 'Domicilio',
         direccion: '',
@@ -406,7 +442,7 @@ async function submitOrder(form, items, total) {
     button.disabled = false;
     button.textContent = 'Enviar solicitud de pedido';
     if (response && AVAILABILITY_ERROR_CODES.has(response.code)) {
-      formDraft = { ...formDraft, delivery_date: '' };
+      formDraft = { ...formDraft, delivery_date: '', baking_slot: '' };
       const dateGroup = document.getElementById('g-date');
       if (dateGroup) dateGroup.dataset.invalid = 'true';
       loadAvailability({ force: true });

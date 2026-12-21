@@ -10,15 +10,16 @@ const product = {
   precio: 12000
 };
 
-test('checkout view renders custom calendar with available, full and disabled weekdays without quota numbers', () => {
+test('checkout view renders custom calendar and baking slots with reserved and selectable quotas', () => {
   const availabilityData = normalizeAvailability({
     ok: true,
     serverDate: '2026-12-09',
+    quota: 4,
     dates: [
-      { date: '2026-12-11', status: 'closed' },
-      { date: '2026-12-12', status: 'closed' },
-      { date: '2026-12-18', status: 'available' },
-      { date: '2026-12-19', status: 'full' }
+      { date: '2026-12-11', status: 'closed', quota: 4, used: 0, available: 0 },
+      { date: '2026-12-12', status: 'closed', quota: 4, used: 0, available: 0 },
+      { date: '2026-12-18', status: 'available', quota: 4, used: 2, available: 2 },
+      { date: '2026-12-19', status: 'full', quota: 4, used: 4, available: 0 }
     ]
   });
 
@@ -28,6 +29,7 @@ test('checkout view renders custom calendar with available, full and disabled we
       name: '',
       contact: '',
       delivery_date: '2026-12-18',
+      baking_slot: '3',
       franja: 'Mañana',
       metodoEntrega: 'Domicilio',
       direccion: '',
@@ -41,10 +43,16 @@ test('checkout view renders custom calendar with available, full and disabled we
   });
 
   assert.match(html, /<input id="f-date" name="delivery_date" type="hidden" value="2026-12-18">/);
+  assert.match(html, /<input id="f-slot" name="baking_slot" type="hidden" value="3">/);
   assert.match(html, /data-cal-date="2026-12-18"[^>]*aria-pressed="true"/);
   assert.match(html, /data-cal-date="2026-12-19"[^>]*sin cupos disponibles" disabled/);
   assert.match(html, /data-cal-date="2026-12-17"[^>]*sin entregas" disabled/);
-  assert.doesNotMatch(html, /\b\d+\s+cupos?\b/i);
+  assert.match(html, /Separa tu cupo de horneo/);
+  assert.match(html, /2 de 4 cupos disponibles/);
+  assert.match(html, /qg-slot--reserved" disabled[^>]*aria-label="Cupo 1, ya separado"/);
+  assert.match(html, /qg-slot--reserved" disabled[^>]*aria-label="Cupo 2, ya separado"/);
+  assert.match(html, /data-cal-slot="3"[^>]*aria-pressed="true"[\s\S]*?Cupo separado ✓/);
+  assert.match(html, /data-cal-slot="4"[^>]*aria-pressed="false"[\s\S]*?Separar cupo/);
   assert.match(html, /@somosquegusto/);
   assert.match(html, /Cookie de prueba/);
 });

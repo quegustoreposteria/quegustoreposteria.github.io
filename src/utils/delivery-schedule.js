@@ -127,13 +127,38 @@ export function shiftMonth({ year, month }, delta) {
 export function normalizeAvailability(payload) {
   const serverDate = parseIsoDate(payload?.serverDate) ? payload.serverDate : hoy();
   const statusByDate = new Map();
+  const detailsByDate = new Map();
   const availableDates = [];
+  const defaultQuota = Number.isInteger(payload?.quota) && payload.quota >= 0 ? payload.quota : null;
   const entries = Array.isArray(payload?.dates) ? payload.dates : [];
 
   entries.forEach((entry) => {
     if (!entry || !parseIsoDate(entry.date)) return;
     const status = VALID_STATUSES.has(entry.status) ? entry.status : 'closed';
     statusByDate.set(entry.date, status);
+
+    const quota = Number.isInteger(entry.quota) && entry.quota >= 0 ? entry.quota : defaultQuota;
+    if (quota !== null) {
+      const used = Math.max(0, Number(entry.used) || 0);
+      const available = Number.isInteger(entry.available)
+        ? Math.max(0, entry.available)
+        : Math.max(0, quota - used);
+      detailsByDate.set(entry.date, {
+        date: entry.date,
+        status,
+        quota,
+        used,
+        available
+      });
+    } else {
+      detailsByDate.set(entry.date, {
+        date: entry.date,
+        status,
+        quota: null,
+        used: 0,
+        available: null
+      });
+    }
   });
 
   const sortedDates = [...statusByDate.keys()].sort();
@@ -150,12 +175,36 @@ export function normalizeAvailability(payload) {
 
   return {
     serverDate,
+    defaultQuota,
     statusByDate,
+    detailsByDate,
     availableDates,
     minMonth,
     maxMonth,
     initialMonth
   };
+}
+
+export function buildBakingSlots(detail) {
+  if (!detail || detail.status !== 'available') return [];
+  if (detail.quota === null || detail.quota === undefined) {
+    return [{ index: 1, label: 'Cupo disponible', reserved: false }];
+  }
+  const quota = Math.max(0, Number(detail.quota) || 0);
+  if (quota === 0) return [];
+  const available = Number.isInteger(detail.available)
+    ? Math.min(quota, Math.max(0, detail.available))
+    : Math.min(quota, Math.max(0, quota - (Number(detail.used) || 0)));
+  const reservedCount = Math.min(quota, Math.max(0, quota - available));
+  const slots = [];
+  for (let i = 0; i < quota; i++) {
+    slots.push({
+      index: i + 1,
+      label: `Cupo ${i + 1}`,
+      reserved: i < reservedCount
+    });
+  }
+  return slots;
 }
 
 export function buildMonthGrid(year, month) {
