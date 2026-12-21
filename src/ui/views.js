@@ -99,17 +99,10 @@ export function landingView({ photo, count }) {
   </main>`;
 }
 
-export function catalogView({ products, filter, cart, count, total }) {
-  const categories = [...new Set(products.map((product) => product.categoria).filter(Boolean))];
-  const list = products.filter((product) => filter === 'todo' || product.categoria === filter);
-  const allButton = `<button class="qg-filter ${filter === 'todo' ? 'is-selected' : ''}" type="button" data-filter="todo" aria-pressed="${filter === 'todo'}">Todo</button>`;
-  const filterButtons = categories.map((category) =>
-    `<button class="qg-filter ${filter === category ? 'is-selected' : ''}" type="button" data-filter="${esc(category)}" aria-pressed="${filter === category}">${esc(category)}</button>`
-  ).join('');
-  const totalCount = Object.values(cart).reduce((sum, quantity) => sum + Number(quantity || 0), 0);
+const CATALOG_HERO_THEME = 'navidad';
 
-  return `${header(count)}<main class="wrap qg-store">
-    <section class="qg-hero" aria-labelledby="catalog-title">
+function defaultCatalogHero() {
+  return `<section class="qg-hero" aria-labelledby="catalog-title">
       <div class="qg-hero__copy">
         <span class="eyebrow qg-eyebrow">UNA PAUSA RECIÉN HORNEADA</span>
         <h1 id="catalog-title" class="qg-hero__title">Date gusto, sin afán</h1>
@@ -128,7 +121,35 @@ export function catalogView({ products, filter, cart, count, total }) {
         </div>
         <span class="qg-hero__art-label">Hecho a mano</span>
       </div>
-    </section>
+    </section>`;
+}
+
+function christmasCatalogHero() {
+  const description = 'Edición Navidad 2026: Navidad sin afán. Cookies navideñas, rollos de novena y cajas para compartir en Envigado y Medellín.';
+  return `<section class="qg-hero qg-hero--seasonal" aria-labelledby="catalog-title">
+      <h1 id="catalog-title" class="qg-sr-only">${description}</h1>
+      <picture class="qg-hero__picture">
+        <source media="(max-width: 640px)" srcset="./assets/images/Banner-productos-navidad-movil.webp" width="800" height="1000">
+        <img class="qg-hero__banner" src="./assets/images/Banner-productos-navidad-web.webp" alt="${description}" width="1600" height="680" fetchpriority="high" decoding="async">
+      </picture>
+      <div class="qg-hero__seasonal-action">
+        <button class="qg-btn qg-btn--primary qg-hero__cta" id="discover-menu" type="button">Explorar el menú <span aria-hidden="true">↓</span></button>
+      </div>
+    </section>`;
+}
+
+export function catalogView({ products, filter, cart, count, total }) {
+  const categories = [...new Set(products.map((product) => product.categoria).filter(Boolean))];
+  const list = products.filter((product) => filter === 'todo' || product.categoria === filter);
+  const allButton = `<button class="qg-filter ${filter === 'todo' ? 'is-selected' : ''}" type="button" data-filter="todo" aria-pressed="${filter === 'todo'}">Todo</button>`;
+  const filterButtons = categories.map((category) =>
+    `<button class="qg-filter ${filter === category ? 'is-selected' : ''}" type="button" data-filter="${esc(category)}" aria-pressed="${filter === category}">${esc(category)}</button>`
+  ).join('');
+  const totalCount = Object.values(cart).reduce((sum, quantity) => sum + Number(quantity || 0), 0);
+  const hero = CATALOG_HERO_THEME === 'navidad' ? christmasCatalogHero() : defaultCatalogHero();
+
+  return `${header(count)}<main class="wrap qg-store">
+    ${hero}
     <section class="qg-catalog-section" id="menu" aria-labelledby="menu-title">
       <div class="qg-catalog-intro">
         <div class="qg-catalog-intro__copy">

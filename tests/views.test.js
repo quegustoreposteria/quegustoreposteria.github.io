@@ -49,6 +49,23 @@ test('checkout view renders custom calendar with available, full and disabled we
   assert.match(html, /Cookie de prueba/);
 });
 
+test('catalog view renders responsive Christmas hero banner with mobile and desktop sources', () => {
+  const html = catalogView({
+    products: [product],
+    filter: 'todo',
+    cart: {},
+    count: 0,
+    total: 0
+  });
+
+  assert.match(html, /class="qg-hero qg-hero--seasonal"/);
+  assert.match(html, /<h1 id="catalog-title" class="qg-sr-only">Edición Navidad 2026: Navidad sin afán\./);
+  assert.match(html, /<picture class="qg-hero__picture">/);
+  assert.match(html, /<source media="\(max-width: 640px\)" srcset="\.\/assets\/images\/Banner-productos-navidad-movil\.webp"/);
+  assert.match(html, /<img class="qg-hero__banner" src="\.\/assets\/images\/Banner-productos-navidad-web\.webp"/);
+  assert.match(html, /id="discover-menu"[^>]*>Explorar el menú/);
+});
+
 test('catalog view filters products while preserving cart summary', () => {
   const html = catalogView({
     products: [product, { ...product, id: 'roll-1', nombre: 'Rollo de canela', categoria: 'Rollos' }],

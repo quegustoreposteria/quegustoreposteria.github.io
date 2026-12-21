@@ -232,6 +232,11 @@ button:disabled { cursor: not-allowed; }
 .qg-store { max-width: 1180px; gap: 56px; padding: 28px 24px 36px; }
 .qg-hero { display: grid; min-height: 390px; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); gap: 24px; border: 1px solid rgb(74 30 81 / 8%); border-radius: var(--radius-xl); padding: clamp(30px, 6vw, 64px); background: var(--accent-fresh); }
 .qg-hero::after { display: none; }
+.qg-hero--seasonal { position: relative; display: block; min-height: 0; overflow: hidden; padding: 0; background: var(--accent-fresh); }
+.qg-hero__picture { display: block; width: 100%; }
+.qg-hero__banner { display: block; width: 100%; height: auto; }
+.qg-hero__seasonal-action { position: absolute; z-index: 2; bottom: 15%; left: 9.2%; }
+.qg-hero--seasonal .qg-hero__cta { margin-top: 0; box-shadow: 0 8px 20px rgb(46 26 22 / 14%); }
 .qg-hero__copy { position: relative; z-index: 1; max-width: 590px; gap: 18px; }
 .qg-hero__title { color: var(--ink-brand); font-size: clamp(44px, 6vw, 68px); line-height: .99; letter-spacing: -.025em; }
 .qg-hero__description { max-width: 450px; font-size: 18px; line-height: 1.55; }
@@ -455,6 +460,8 @@ button:disabled { cursor: not-allowed; }
   .qg-launch__end { margin-right: -24px; margin-left: -24px; }
   .qg-checkout__layout { grid-template-columns: 1fr; }
   .qg-summary__card { position: static; }
+  .qg-hero__seasonal-action { bottom: 12%; }
+  .qg-hero--seasonal .qg-hero__cta { min-height: var(--touch-target); padding: 0 18px; font-size: 15px; }
 }
 
 @media (max-width: 640px) {
@@ -481,6 +488,9 @@ button:disabled { cursor: not-allowed; }
   .qg-launch .qg-footer { padding: 16px 0 20px; }
   .qg-store { gap: 38px; padding: 18px 16px 28px; }
   .qg-hero { min-height: 0; grid-template-columns: 1fr; gap: 6px; border-radius: 24px; padding: 28px 22px 20px; }
+  .qg-hero--seasonal { display: block; padding: 0; background: #fffefa; }
+  .qg-hero__seasonal-action { position: static; display: flex; justify-content: center; border-top: 1px solid rgb(74 30 81 / 10%); padding: 14px 16px 16px; background: #fffefa; }
+  .qg-hero--seasonal .qg-hero__cta { width: 100%; min-height: 50px; font-size: 16px; box-shadow: none; }
   .qg-hero__copy { gap: 13px; }
   .qg-hero__title { max-width: 400px; font-size: clamp(40px, 12vw, 54px); }
   .qg-hero__description { font-size: 16px; }

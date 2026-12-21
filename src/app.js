@@ -131,10 +131,13 @@ function viewCatalog() {
   });
 
   bindProductImageFallbacks();
-  document.getElementById('discover-menu').addEventListener('click', () => {
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    document.getElementById('menu').scrollIntoView({ behavior, block: 'start' });
-  });
+  const discoverMenu = document.getElementById('discover-menu');
+  if (discoverMenu) {
+    discoverMenu.addEventListener('click', () => {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      document.getElementById('menu').scrollIntoView({ behavior, block: 'start' });
+    });
+  }
   $app.querySelectorAll('[data-filter]').forEach((button) => {
     button.addEventListener('click', () => {
       filter = button.dataset.filter;
