@@ -33,6 +33,29 @@ export function createApiClient({
     throw new Error(data && data.error ? data.error : 'No pudimos consultar las fechas disponibles.');
   }
 
+  async function getBootstrap() {
+    const url = new URL(endpoint);
+    url.searchParams.set('accion', 'bootstrap');
+    const data = await request(url.toString(), {
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'follow'
+    });
+    if (Array.isArray(data)) {
+      return { productos: data, disponibilidad: null };
+    }
+    if (data && data.ok === true && Array.isArray(data.productos)) {
+      const hasAvailability = data.disponibilidad &&
+        data.disponibilidad.ok === true &&
+        Array.isArray(data.disponibilidad.dates);
+      return {
+        productos: data.productos,
+        disponibilidad: hasAvailability ? data.disponibilidad : null
+      };
+    }
+    throw new Error(data && data.error ? data.error : 'El catálogo no tiene un formato válido.');
+  }
+
   async function createOrder(payload) {
     return request(endpoint, {
       method: 'POST',
@@ -43,5 +66,5 @@ export function createApiClient({
     });
   }
 
-  return { getCatalog, getAvailability, createOrder };
+  return { getCatalog, getAvailability, getBootstrap, createOrder };
 }

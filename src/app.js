@@ -40,8 +40,11 @@ const AVAILABILITY_ERROR_CODES = new Set([
   'DATE_OUT_OF_RANGE',
   'DATE_NOT_ALLOWED'
 ]);
+const CATALOG_CACHE_KEY = 'qg-catalog-cache-v1';
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 let availabilityState = { status: 'idle', data: null, error: '' };
 let availabilityLoadPromise = null;
+let backgroundBootstrapPromise = null;
 let calendarViewMonth = null;
 let formDraft = {
   name: '',
@@ -153,6 +156,9 @@ function bindCart() {
     button.addEventListener('click', () => {
       const id = button.dataset.add || button.dataset.inc;
       cartStore.setQty(id, cartStore.quantity(id) + 1);
+      if (availabilityState.status === 'idle') {
+        loadAvailability();
+      }
       render({ scroll: false });
       focusQuantityButton(id, ['inc', 'add']);
     });
@@ -494,14 +500,106 @@ function viewNotFound() {
   }
 }
 
+function readCachedCatalog() {
+  try {
+    const raw = sessionStorage.getItem(CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      Array.isArray(parsed.productos) &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt < CATALOG_CACHE_TTL_MS
+    ) {
+      return parsed.productos;
+    }
+  } catch (error) {
+    console.warn('No se pudo leer la caché local del catálogo:', error);
+  }
+  return null;
+}
+
+function writeCachedCatalog(catalog) {
+  try {
+    sessionStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      productos: catalog
+    }));
+  } catch (error) {
+    console.warn('No se pudo guardar la caché local del catálogo:', error);
+  }
+}
+
+function applyAvailabilityPayload(payload) {
+  const normalized = normalizeAvailability(payload);
+  availabilityState = { status: 'ready', data: normalized, error: '' };
+  if (
+    formDraft.delivery_date &&
+    normalized.statusByDate.get(formDraft.delivery_date) !== 'available'
+  ) {
+    formDraft = { ...formDraft, delivery_date: '', baking_slot: '' };
+  } else if (
+    formDraft.delivery_date &&
+    formDraft.baking_slot &&
+    !isSelectedSlotValid(formDraft.delivery_date, formDraft.baking_slot)
+  ) {
+    formDraft = { ...formDraft, baking_slot: '' };
+  }
+  calendarViewMonth = normalized.initialMonth;
+}
+
+function refreshBootstrapInBackground() {
+  if (backgroundBootstrapPromise) return;
+  backgroundBootstrapPromise = api.getBootstrap()
+    .then(({ productos, disponibilidad }) => {
+      const previousJson = JSON.stringify(products);
+      products = productos;
+      writeCachedCatalog(products);
+      cartStore.reconcile(products);
+      if (disponibilidad && availabilityState.status !== 'ready') {
+        applyAvailabilityPayload(disponibilidad);
+        refreshCalendarDom();
+      } else if (!disponibilidad && availabilityState.status === 'idle') {
+        loadAvailability();
+      }
+      if (JSON.stringify(products) !== previousJson) {
+        const route = location.hash.replace(/^#/, '') || '/';
+        if (route === '/productos' || route === '/pedido') {
+          render({ scroll: false });
+        }
+      }
+    })
+    .catch((error) => {
+      console.warn('No se pudo refrescar el catálogo en segundo plano:', error);
+    })
+    .finally(() => {
+      backgroundBootstrapPromise = null;
+    });
+}
+
 async function loadCatalog() {
   if (catalogLoaded) return;
+  const cached = readCachedCatalog();
+  if (cached) {
+    products = cached;
+    cartStore.reconcile(products);
+    catalogLoaded = true;
+    refreshBootstrapInBackground();
+    return;
+  }
+
   if (!catalogLoadPromise) {
-    catalogLoadPromise = api.getCatalog()
-      .then((catalog) => {
-        products = catalog;
+    catalogLoadPromise = api.getBootstrap()
+      .then(({ productos, disponibilidad }) => {
+        products = productos;
+        writeCachedCatalog(products);
         cartStore.reconcile(products);
         catalogLoaded = true;
+        if (disponibilidad) {
+          applyAvailabilityPayload(disponibilidad);
+        } else if (availabilityState.status === 'idle') {
+          loadAvailability();
+        }
       })
       .finally(() => {
         catalogLoadPromise = null;

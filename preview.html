@@ -201,6 +201,16 @@
           }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         await new Promise((resolve) => window.setTimeout(resolve, 100));
+        if (String(url).includes('accion=bootstrap')) {
+          return new Response(JSON.stringify({
+            ok: true,
+            productos: sampleProducts,
+            disponibilidad: buildPreviewAvailability()
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
         if (String(url).includes('accion=disponibilidad')) {
           return new Response(JSON.stringify(buildPreviewAvailability()), {
             status: 200,

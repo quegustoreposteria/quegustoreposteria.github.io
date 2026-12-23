@@ -58,6 +58,9 @@ function OrderRepository_save_(order) {
       warnings.push('El pedido se registró, pero hay que revisar sus detalles en la hoja.');
     }
 
+    SpreadsheetApp.flush();
+    CapacityService_invalidateCache_();
+
     return { id: orderId, row: orderRow, warnings: warnings };
   } finally {
     lock.releaseLock();

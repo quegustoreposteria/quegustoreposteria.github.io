@@ -63,3 +63,37 @@ test('loads delivery availability and validates response shape', async () => {
   });
   await assert.rejects(incompatibleApi.getAvailability(), /No pudimos consultar las fechas disponibles/);
 });
+
+test('loads bootstrap payload with availability and stays compatible with legacy catalog response', async () => {
+  const fullPayload = {
+    ok: true,
+    productos: [{ id: 'a' }],
+    disponibilidad: {
+      ok: true,
+      serverDate: '2026-12-22',
+      dates: [{ date: '2026-12-25', status: 'available' }]
+    }
+  };
+  const calls = [];
+  const api = createApiClient({
+    endpoint: 'https://example.test/exec',
+    fetcher: async (...args) => {
+      calls.push(args);
+      return new Response(JSON.stringify(fullPayload), { status: 200 });
+    }
+  });
+
+  const bootstrap = await api.getBootstrap();
+  assert.equal(calls[0][0], 'https://example.test/exec?accion=bootstrap');
+  assert.deepEqual(bootstrap.productos, [{ id: 'a' }]);
+  assert.deepEqual(bootstrap.disponibilidad, fullPayload.disponibilidad);
+
+  const legacyApi = createApiClient({
+    endpoint: 'https://example.test/exec',
+    fetcher: async () => new Response(JSON.stringify({ ok: true, productos: [{ id: 'legacy' }] }), { status: 200 })
+  });
+  assert.deepEqual(await legacyApi.getBootstrap(), {
+    productos: [{ id: 'legacy' }],
+    disponibilidad: null
+  });
+});

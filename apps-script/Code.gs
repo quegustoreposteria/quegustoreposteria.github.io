@@ -7,6 +7,13 @@ function jsonResponse_(data) {
 function doGet(e) {
   try {
     const accion = e && e.parameter && e.parameter.accion ? String(e.parameter.accion).trim() : 'catalogo';
+    if (accion === 'bootstrap') {
+      return jsonResponse_({
+        ok: true,
+        productos: CatalogService_listActive_(),
+        disponibilidad: CapacityService_getAvailability_()
+      });
+    }
     if (accion === 'disponibilidad') {
       return jsonResponse_(CapacityService_getAvailability_());
     }

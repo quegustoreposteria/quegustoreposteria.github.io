@@ -90,7 +90,26 @@ function CapacityService_getWindow_(nowDate) {
   };
 }
 
-function CapacityService_getAvailability_(nowDate) {
+function CapacityService_invalidateCache_() {
+  CapacityRepository_invalidateCache_();
+}
+
+function CapacityService_getAvailability_(nowDate, options) {
+  const skipCache = Boolean(nowDate) || Boolean(options && options.skipCache);
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'availability-v1';
+
+  if (!skipCache) {
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch (e) {
+        Logger.log('No se pudo leer caché de disponibilidad: ' + e.toString());
+      }
+    }
+  }
+
   const spreadsheet = SpreadsheetApp.openById(APP_CONFIG.spreadsheetId);
   const quota = CapacityRepository_getDailyQuota_(spreadsheet);
   const counts = CapacityRepository_countActiveOrdersByDate_(spreadsheet);
@@ -119,7 +138,7 @@ function CapacityService_getAvailability_(nowDate) {
     });
   });
 
-  return {
+  const payload = {
     ok: true,
     timezone: APP_CONFIG.timeZone,
     serverDate: windowInfo.serverDate,
@@ -131,6 +150,13 @@ function CapacityService_getAvailability_(nowDate) {
     },
     dates: dates
   };
+
+  if (!skipCache) {
+    const ttl = Number(APP_CONFIG.availabilityCacheSeconds) || 30;
+    cache.put(cacheKey, JSON.stringify(payload), ttl);
+  }
+
+  return payload;
 }
 
 function CapacityService_validateRequestedDate_(dateStr, nowDate) {

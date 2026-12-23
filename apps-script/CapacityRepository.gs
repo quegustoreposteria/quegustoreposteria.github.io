@@ -40,15 +40,23 @@ function CapacityRepository_getDailyQuota_(spreadsheet) {
   return APP_CONFIG.defaultDailyQuota;
 }
 
-function CapacityRepository_countActiveOrdersByDate_(spreadsheet) {
-  const sheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
-  if (!sheet) {
-    throw new Error('No existe la hoja ' + APP_CONFIG.sheets.orders + '.');
-  }
+function CapacityRepository_invalidateCache_() {
+  const cache = CacheService.getScriptCache();
+  cache.remove('availability-v1');
+}
 
-  const lastRow = sheet.getLastRow();
-  const counts = {};
-  if (lastRow < 2) return counts;
+function CapacityRepository_getOrderColumnIndices_(sheet) {
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'pedidos-cols-v1';
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached);
+      if (parsed && parsed.dateCol && parsed.statusCol) return parsed;
+    } catch (e) {
+      Logger.log('No se pudo leer caché de columnas de Pedidos: ' + e.toString());
+    }
+  }
 
   const lastCol = Math.max(11, sheet.getLastColumn());
   const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
@@ -61,16 +69,34 @@ function CapacityRepository_countActiveOrdersByDate_(spreadsheet) {
     if (/estado/i.test(label)) statusCol = index + 1;
   });
 
-  const rows = sheet.getRange(2, 1, lastRow - 1, Math.max(dateCol, statusCol)).getValues();
+  const cols = { dateCol: dateCol, statusCol: statusCol };
+  cache.put(cacheKey, JSON.stringify(cols), 600);
+  return cols;
+}
+
+function CapacityRepository_countActiveOrdersByDate_(spreadsheet) {
+  const sheet = spreadsheet.getSheetByName(APP_CONFIG.sheets.orders);
+  if (!sheet) {
+    throw new Error('No existe la hoja ' + APP_CONFIG.sheets.orders + '.');
+  }
+
+  const lastRow = sheet.getLastRow();
+  const counts = {};
+  if (lastRow < 2) return counts;
+
+  const cols = CapacityRepository_getOrderColumnIndices_(sheet);
+  const numRows = lastRow - 1;
+  const dateValues = sheet.getRange(2, cols.dateCol, numRows, 1).getValues();
+  const statusValues = sheet.getRange(2, cols.statusCol, numRows, 1).getValues();
   const canceled = String(APP_CONFIG.canceledStatus || 'cancelado').trim().toLowerCase();
 
-  rows.forEach(function(row) {
-    const dateStr = CapacityRepository_normalizeDateValue_(row[dateCol - 1]);
-    if (!dateStr) return;
-    const status = String(row[statusCol - 1] || '').trim().toLowerCase();
-    if (status === canceled) return;
+  for (let i = 0; i < numRows; i++) {
+    const dateStr = CapacityRepository_normalizeDateValue_(dateValues[i][0]);
+    if (!dateStr) continue;
+    const status = String(statusValues[i][0] || '').trim().toLowerCase();
+    if (status === canceled) continue;
     counts[dateStr] = (counts[dateStr] || 0) + 1;
-  });
+  }
 
   return counts;
 }
